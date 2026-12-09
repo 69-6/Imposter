@@ -188,6 +188,29 @@
   @keyframes confetti{0%{transform:translateY(0) rotate(0);opacity:0}10%{opacity:1}100%{transform:translateY(-120px) rotate(720deg) translateX(var(--tx,20px));opacity:0}}
   .eg-among{position:relative;z-index:1;margin-top:30px;display:flex;gap:14px;font-size:26px;animation:floatRow 3s ease-in-out infinite}
   @keyframes floatRow{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+  /* game switch + who-am-i */
+  .seg{display:flex;gap:6px;background:var(--surface2);border:1px solid var(--line);border-radius:16px;padding:5px;margin-bottom:16px}
+  .seg button{flex:1;border:none;background:transparent;color:var(--muted);padding:12px 6px;border-radius:12px;font-family:inherit;font-weight:800;font-size:15px;cursor:pointer}
+  .seg button.on{background:linear-gradient(120deg,var(--violet),var(--magenta));color:#fff;box-shadow:0 8px 20px -10px var(--violet)}
+  .wrow{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+  .wrow:last-child{border-bottom:none}
+  .wrow.done{opacity:.6}
+  .wr-name{font-weight:800;font-size:15px;min-width:64px}
+  .wr-card{flex:1;display:flex;flex-direction:column;line-height:1.35}
+  .wr-card b{font-size:15px;color:var(--gold)}
+  .wr-card small{color:var(--muted);font-size:11px}
+  .wr-mask{color:var(--muted);font-size:13px}
+  .wr-btn{flex:none;border:none;border-radius:11px;padding:10px 12px;font-family:inherit;font-weight:800;font-size:13px;color:#fff;cursor:pointer;background:linear-gradient(120deg,var(--violet),var(--magenta))}
+  .wr-btn:disabled{background:var(--surface2);color:var(--muted)}
+  .wgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:11px;width:min(440px,94vw);margin:6px 0 4px}
+  .wcard{border-radius:18px;padding:14px 10px;background:linear-gradient(180deg,var(--surface),var(--bg2));border:1px solid var(--line);text-align:center;min-height:118px;display:flex;flex-direction:column;justify-content:center;gap:5px}
+  .wcard .wn{font-weight:800;font-size:15px;color:var(--violet-soft)}
+  .wcard .ww{font-family:"Cairo";font-weight:900;font-size:20px;line-height:1.25;color:#fff;word-break:break-word}
+  .wcard .ww.mask{font-size:34px;color:var(--violet-soft)}
+  .wcard .wt{font-size:11px;color:var(--muted)}
+  .wcard.me{border:1px dashed var(--violet);background:rgba(139,92,246,.07)}
+  .wcard.won{border-color:var(--gold);background:rgba(250,204,21,.08)}
+  .wlast{width:min(440px,94vw);margin:0 0 10px;background:rgba(250,204,21,.1);border:1px solid rgba(250,204,21,.35);border-radius:14px;padding:11px;font-size:14px;color:var(--gold)}
   @media (prefers-reduced-motion: reduce){.particles,.seal .glow{display:none}*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -201,7 +224,9 @@
 /* ============ WORD BANKS (100+ each) ============ */
 const CATS = {
   food:{name:"الأكل 🍔",words:["كبسة","مندي","مظبي","برياني","مقلوبة","مجبوس","صيادية","فول","تميس","شاورما","فلافل","حمص","متبل","تبولة","فتوش","كبة","ورق عنب","مجدرة","ملوخية","فتة","كشري","طعمية","بامية","مسقعة","صفيحة","منقوشة","لحم بعجين","شيش طاووق","كفتة","مشاوي","برجر","بيتزا","باستا","لازانيا","سباغيتي","ريزوتو","سوشي","رامن","نودلز","تاكو","بوريتو","ناتشوز","كاري","بان كيك","وافل","كرواسون","دونات","كب كيك","تشيز كيك","براوني","كوكيز","آيس كريم","ميلك شيك","سموذي","عصير برتقال","قهوة","كابتشينو","لاتيه","شاي","كركديه","عصير مانجو","بطاطس مقلية","بطاطس مهروسة","رز بخاري","خبز","توست","ساندويتش","كلوب ساندويتش","هوت دوغ","سلطة","شوربة","شوربة عدس","شكشوكة","بيض مقلي","عجة","أومليت","جبن","زبادي","لبنة","عسل","مربى","زيتون","مخلل","تمر","بقلاوة","كنافة","بسبوسة","معمول","لقيمات","قطايف","أم علي","مهلبية","كاسترد","جلي","شوكولاتة","بسكويت","شيبس","فشار","مكسرات","عصيدة","هريسة"]},
-  fame:{name:"مشاهير ⭐",words:["كريستيانو رونالدو","ليونيل ميسي","نيمار","كيليان مبابي","محمد صلاح","كريم بنزيما","رونالدينيو","زين الدين زيدان","ديفيد بيكهام","ليبرون جيمس","مايكل جوردن","كوبي براينت","ستيفن كاري","شاكيل أونيل","أوسين بولت","مايك تايسون","محمد علي كلاي","فلويد مايويذر","كونور ماكغريغر","روجر فيدرر","رفائيل نادال","نوفاك ديوكوفيتش","سيرينا ويليامز","تايغر وودز","توم برادي","تايلور سويفت","بيونسيه","ريهانا","أديل","إد شيران","جاستن بيبر","أريانا غراندي","بيلي آيليش","دريك","إيمينيم","كانييه ويست","ذا ويكند","برونو مارس","ليدي غاغا","مادونا","مايكل جاكسون","إلفيس بريسلي","فريدي ميركوري","توم كروز","براد بيت","أنجلينا جولي","ليوناردو دي كابريو","جوني ديب","روبرت داوني جونيور","كريس إيفانز","كريس همسوورث","سكارليت جوهانسون","دواين جونسون","فين ديزل","جاكي شان","جيسون ستاثام","كيانو ريفز","ويل سميث","دينزل واشنطن","مورغان فريمان","آل باتشينو","روبرت دي نيرو","جوليا روبرتس","إيما واتسون","إيما ستون","جينيفر لورانس","أوبرا وينفري","إيلون ماسك","جيف بيزوس","بيل غيتس","مارك زوكربيرغ","ستيف جوبز","وارن بافيت","ميستر بيست","كيم كارداشيان","كايلي جينر","عمرو دياب","تامر حسني","محمد رمضان","عبدالمجيد عبدالله","راشد الماجد","ماجد المهندس","حسين الجسمي","عبادي الجوهر","طلال مداح","محمد عبده","أم كلثوم","فيروز","أحلام","إليسا","نانسي عجرم","هيفاء وهبي","أصالة","شيرين عبدالوهاب","نوال الكويتية","عمرو خالد","أحمد الشقيري","فهد البتيري","تركي آل الشيخ","عبدالله الفرج"]},
+  fame_ar:{name:"مشاهير عرب ⭐",words:["عادل إمام", "محمد هنيدي", "أحمد حلمي", "أحمد السقا", "كريم عبدالعزيز", "ياسر جلال", "محمد رمضان", "أحمد عز", "أمير كرارة", "محمد إمام", "أحمد مكي", "محمد سعد", "عمرو عبدالجليل", "منى زكي", "يسرا", "إلهام شاهين", "هنا الزاهد", "ياسمين عبدالعزيز", "دنيا سمير غانم", "منة شلبي", "ليلى علوي", "نبيلة عبيد", "شريهان", "سمير غانم", "محمد صبحي", "يحيى الفخراني", "محمود عبدالعزيز", "نور الشريف", "أحمد زكي", "عمر الشريف", "فاتن حمامة", "سعاد حسني", "هند رستم", "شادية", "عمرو دياب", "تامر حسني", "أحمد سعد", "ويجز", "مروان بابلو", "محمد منير", "تامر عاشور", "شيرين عبدالوهاب", "أنغام", "آمال ماهر", "محمد حماقي", "رامي صبري", "هشام عباس", "علي الحجار", "هاني شاكر", "مصطفى كامل", "أم كلثوم", "عبدالحليم حافظ", "محمد عبدالوهاب", "فريد الأطرش", "وردة الجزائرية", "ميادة الحناوي", "فيروز", "ماجدة الرومي", "نانسي عجرم", "إليسا", "هيفاء وهبي", "نجوى كرم", "وائل كفوري", "ناصيف زيتون", "رامي عياش", "ملحم زين", "ديانا حداد", "سيرين عبدالنور", "نادين نجيم", "تيم حسن", "جمال سليمان", "قصي خولي", "عابد فهد", "باسل خياط", "سلافة معمار", "صباح", "وديع الصافي", "جورج وسوف", "أصالة", "كاظم الساهر", "ماجد المهندس", "حاتم العراقي", "لطيفة", "صابر الرباعي", "هند صبري", "ظافر العابدين", "حسين الجسمي", "أحلام", "بلقيس", "نوال الكويتية", "عبدالله الرويشد", "داود حسين", "محمد صلاح", "رياض محرز", "أشرف حكيمي", "ياسين بونو", "حكيم زياش", "سفيان أمرابط", "محمد أبو تريكة", "محمود الخطيب", "عصام الحضري", "إسماعيل بن ناصر", "يوسف النصيري", "باسم يوسف", "عمرو أديب", "أحمد زويل", "نجيب محفوظ", "نزار قباني", "جبران خليل جبران", "عمرو خالد", "زاهي حواس", "مجدي يعقوب"]},
+  fame_world:{name:"مشاهير غير عرب 🌎",words:["كريستيانو رونالدو", "ليونيل ميسي", "نيمار", "كيليان مبابي", "إيرلينغ هالاند", "رونالدينيو", "ديفيد بيكهام", "زلاتان إبراهيموفيتش", "لوكا مودريتش", "روبرت ليفاندوفسكي", "كيفن دي بروين", "فينيسيوس جونيور", "لامين يامال", "جود بيلينغهام", "هاري كين", "بيليه", "دييغو مارادونا", "تييري هنري", "واين روني", "أندريس إنييستا", "تشافي هيرنانديز", "سيرجيو راموس", "كاكا", "رونالدو الظاهرة", "بول بوجبا", "أنطوان غريزمان", "إيدن هازارد", "سيرجيو أغويرو", "غاريث بيل", "جيانلويجي بوفون", "أندريا بيرلو", "ديدييه دروغبا", "صامويل إيتو", "ديفيد دي خيا", "إيكر كاسياس", "لويس سواريز", "إدينسون كافاني", "ليبرون جيمس", "مايكل جوردن", "كوبي براينت", "ستيفن كاري", "كيفن دورانت", "شاكيل أونيل", "أوسين بولت", "مايك تايسون", "محمد علي كلاي", "فلويد مايويذر", "كونور ماكغريغر", "روجر فيدرر", "رافاييل نادال", "نوفاك ديوكوفيتش", "سيرينا ويليامز", "تايغر وودز", "لويس هاميلتون", "ماكس فيرستابن", "مايكل شوماخر", "توم برادي", "أندي موراي", "يانيس أنتيتوكونمبو", "تايلور سويفت", "بيونسيه", "ريهانا", "أديل", "إد شيران", "جاستن بيبر", "أريانا غراندي", "بيلي آيليش", "دريك", "إيمينيم", "كانييه ويست", "ذا ويكند", "برونو مارس", "ليدي غاغا", "مادونا", "مايكل جاكسون", "إلفيس بريسلي", "فريدي ميركوري", "كاتي بيري", "شاكيرا", "جينيفر لوبيز", "سيلين ديون", "ديمي لوفاتو", "سيلينا غوميز", "دوا ليبا", "هاري ستايلز", "شون مينديز", "بوب مارلي", "إلتون جون", "سنوب دوغ", "ماريا كاري", "ويتني هيوستن", "جونغكوك", "توم كروز", "براد بيت", "أنجلينا جولي", "ليوناردو دي كابريو", "جوني ديب", "روبرت داوني جونيور", "كريس إيفانز", "كريس همسوورث", "سكارليت جوهانسون", "دواين جونسون", "فين ديزل", "جاكي شان", "جيسون ستاثام", "كيانو ريفز", "ويل سميث", "دينزل واشنطن", "مورغان فريمان", "آل باتشينو", "روبرت دي نيرو", "جوليا روبرتس", "إيما واتسون", "إيما ستون", "جينيفر لورانس", "مارجوت روبي", "تيموثي شالاميه", "زيندايا", "توم هولاند", "آدم ساندلر", "جيم كاري", "ميل غيبسون", "كلينت إيستوود", "بروس لي", "أرنولد شوارزنيغر", "سيلفستر ستالون", "هيو جاكمان", "جورج كلوني", "ماثيو ماكونهي", "كريستيان بيل", "هيث ليدجر", "جاك نيكولسون", "مارلون براندو", "تشارلي شابلن", "مارلين مونرو", "أودري هيبورن", "توم هانكس", "ليام نيسون", "بن أفليك", "مات ديمون", "ريان رينولدز", "غال غادوت", "إيلون ماسك", "جيف بيزوس", "بيل غيتس", "مارك زوكربيرغ", "ستيف جوبز", "وارن بافيت", "ميستر بيست", "بيوديباي", "كيم كارداشيان", "كايلي جينر", "أوبرا وينفري", "إيشو سبيد", "كاي سينات", "نينجا", "جيك بول", "لوغان بول", "ألبرت أينشتاين", "ستيفن هوكينغ", "نيكولا تيسلا", "ليوناردو دا فينشي", "موزارت", "بيتهوفن", "بيكاسو", "فان غوخ", "ويليام شكسبير", "جيه كيه رولينغ", "ستيفن كينغ", "والت ديزني", "ستيفن سبيلبرغ", "كريستوفر نولان", "كوينتين تارانتينو"]},
+  fame_sa:{name:"مشاهير سعوديين 🇸🇦",words:["محمد عبده", "طلال مداح", "راشد الماجد", "عبدالمجيد عبدالله", "رابح صقر", "عبادي الجوهر", "خالد عبدالرحمن", "ميحد حمد", "فهد بن فصلا", "نبيل شعيل", "عتاب", "أصيل أبو بكر", "طارق عبدالحكيم", "غازي علي", "عبدالكريم عبدالقادر", "سعود أبو سلطان", "علي عبدالكريم", "عبدالله بالخير", "طلال سلامة", "ناصر القصبي", "عبدالله السدحان", "راشد الشمراني", "إبراهيم الحجاج", "فايز المالكي", "حسن عسيري", "خالد صقر", "تركي اليوسف", "سعد خضر", "ماجد عبدالله", "سامي الجابر", "يوسف الثنيان", "محمد نور", "نواف التمياط", "سعيد العويران", "سالم الدوسري", "فراس البريكان", "ياسر القحطاني", "محمد البريك", "ناصر الشمراني", "نواف العابد", "سلمان الفرج", "علي البليهي", "محمد العويس", "حسن تمبكتي", "فهد المولد", "مصعب الجوير", "صالح الشهري", "عبدالله الحمدان", "تيسير الجاسم", "محمد الدعيع", "فؤاد أنور", "سلطان الغنام", "عبدالإله المالكي", "عبدالله عطيف", "رياض شراحيلي", "ياسر الشهراني", "أحمد الشقيري", "عبدالله المديفر", "داود الشريان", "تركي الدخيل", "عبدالرحمن الراشد", "علي القرني", "ريانة برناوي", "غازي القصيبي", "يزيد الراجحي", "أبو فلة", "بدر صالح", "سليمان الراجحي", "عبداللطيف جميل", "بدر بن عبدالمحسن"]},
   daily:{name:"أشياء يومية 🪥",words:["جوال","شاحن","سماعات","لابتوب","تابلت","كمبيوتر","ماوس","كيبورد","شاشة","ريموت","تلفزيون","ساعة","ساعة يد","نظارة","نظارة شمسية","محفظة","مفاتيح","حقيبة","شنطة ظهر","مظلة","قلم","قلم رصاص","دفتر","كتاب","ممحاة","مسطرة","مقص","دباسة","صمغ","ورق","مغلف","فرشاة أسنان","معجون أسنان","صابون","شامبو","منشفة","مشط","فرشاة شعر","مرآة","مكياج","عطر","كريم","مناديل","فوطة","سكين","شوكة","ملعقة","صحن","طبق","كوب","فنجان","كأس","إبريق","قدر","مقلاة","غلاية","خلاط","ميكروويف","فرن","ثلاجة","فريزر","غسالة","مكنسة","مكنسة كهربائية","مكواة","مكيف","مروحة","دفاية","مصباح","لمبة","شمعة","ساعة منبه","وسادة","مخدة","بطانية","لحاف","سرير","ملاءة","كرسي","طاولة","مكتب","خزانة","رف","باب","نافذة","ستارة","سجادة","مقبض","مفتاح كهرباء","قابس","سلك","بطارية","علبة","صندوق","كيس","زجاجة","علاقة","طفاية حريق","مظروف","دبوس","خيط","إبرة","حبل","سلم","مطرقة","مفك"]},
   movies:{name:"أفلام ومسلسلات 🎬",words:["طاش ما طاش", "العاصوف", "رشاش", "مخرج 7", "شباب البومب", "سيلفي", "غشمشم", "طروب", "أم البنات", "بيت الطين", "سعدون", "الخطّافين", "العميل", "5 نجوم", "باب الحارة", "الهيبة", "الاختيار", "رأس غليص", "الفرسان", "شمس المعارف", "حد الطار", "المرهقون", "سطّار", "مطلوب رجال", "الهامور", "نورة", "صفر", "الممر", "كيرة والجن", "تراب الماس", "ولاد رزق", "البدلة", "الفيل الأزرق", "اشتباك", "عسل أسود", "الجزيرة", "إبراهيم الأبيض", "الرسالة", "عمر المختار", "وجدة", "بركة يقابل بركة", "الإرهاب والكباب", "عمارة يعقوبيان", "الكيت كات", "الناظر", "اللمبي", "عسكر في المعسكر", "حلاوة روح", "Titanic", "Avatar", "Spider-Man", "Batman", "Superman", "Iron Man", "The Avengers", "Joker", "The Dark Knight", "Inception", "Interstellar", "Oppenheimer", "The Matrix", "John Wick", "Forrest Gump", "The Godfather", "The Shawshank Redemption", "Fight Club", "Parasite", "Harry Potter", "The Lord of the Rings", "The Hobbit", "Pirates of the Caribbean", "Indiana Jones", "James Bond", "Mission Impossible", "Fast and Furious", "Transformers", "Jurassic Park", "Godzilla", "Star Wars", "Back to the Future", "Terminator", "Frozen", "The Lion King", "Aladdin", "Toy Story", "Finding Nemo", "Shrek", "Kung Fu Panda", "Minions", "Zootopia", "Inside Out", "Moana", "Encanto", "Squid Game", "Money Heist", "Game of Thrones", "House of the Dragon", "Stranger Things", "Breaking Bad", "The Walking Dead", "Wednesday", "The Witcher", "The Crown", "Peaky Blinders", "Friends", "The Office", "How I Met Your Mother", "The Big Bang Theory", "Prison Break", "Dark", "Chernobyl", "One Piece", "Naruto", "Dragon Ball", "Attack on Titan", "Death Note", "Demon Slayer", "Jujutsu Kaisen", "SpongeBob", "Tom and Jerry"]},
   politics:{name:"شخصيات سياسية 🏛️",words:["الملك سلمان","الملك عبدالعزيز","الملك فهد","الملك عبدالله","الملك خالد","الملك فيصل","الشيخ زايد","الشيخ صباح","الملك حسين","الملك عبدالله الثاني","الملك محمد السادس","الحبيب بورقيبة","جمال عبدالناصر","أنور السادات","حسني مبارك","ياسر عرفات","صدام حسين","معمر القذافي","حافظ الأسد","بشار الأسد","رجب طيب أردوغان","مصطفى كمال أتاتورك","الخميني","باراك أوباما","جو بايدن","دونالد ترامب","جورج بوش","جورج بوش الأب","بيل كلينتون","رونالد ريغان","جون كينيدي","أبراهام لينكولن","جورج واشنطن","فرانكلين روزفلت","ريتشارد نيكسون","جيمي كارتر","هيلاري كلينتون","كامالا هاريس","بيرني ساندرز","جون ماكين","فلاديمير بوتين","ميخائيل غورباتشوف","جوزيف ستالين","فلاديمير لينين","نيكيتا خروتشوف","أنغيلا ميركل","أولاف شولتس","إيمانويل ماكرون","نيكولا ساركوزي","شارل ديغول","نابليون بونابرت","ونستون تشرشل","مارغريت تاتشر","توني بلير","غوردون براون","ديفيد كاميرون","بوريس جونسون","ريشي سوناك","الملكة إليزابيث","الملك تشارلز","المهاتما غاندي","جواهر لال نهرو","إنديرا غاندي","نريندرا مودي","محمد علي جناح","بنازير بوتو","عمران خان","نيلسون مانديلا","كوامي نكروما","روبرت موغابي","مارتن لوثر كينغ","مالكوم إكس","تشي جيفارا","فيدل كاسترو","هوغو تشافيز","سيمون بوليفار","لولا دا سيلفا","إيفا بيرون","شي جين بينغ","ماو تسي تونغ","دينغ شياو بينغ","صن يات سن","كيم جونغ أون","كيم إيل سونغ","شينزو آبي","نلسون مانديلا","غولدا مائير","بنيامين نتنياهو","يتسحاق رابين","كوفي عنان","بطرس غالي","بان كي مون","أنطونيو غوتيريش","ألكسندر الأكبر","يوليوس قيصر","كليوباترا","صلاح الدين الأيوبي","هارون الرشيد","تشرشل","دي غول","ليندون جونسون"]},
@@ -357,7 +382,7 @@ let toastT;function toast(m){const t=$('toast');t.textContent=m;t.classList.add(
 function shareLink(code){return location.href.split('#')[0]+'#room='+code;}
 
 /* ============ HOST ============ */
-let H={players:[],catKey:"random",impCount:1,tellCat:true,impCanGuess:false,impHint:false,impHintWord:"",blindImp:false,gameOver:false,cat:"",word:"",imps:[],pins:{},scores:{},votes:{},impGuesses:{},voteRound:0,scoredRound:-1,votingOpen:false,voteDeadline:0,voteSeconds:30,v:0,ts:0};
+let H={players:[],game:'imp',wcat:'mix',wc:{},wv:0,wDone:{},wScores:{},wLast:null,wAuto:true,catKey:"random",impCount:1,tellCat:true,impCanGuess:false,impHint:false,impHintWord:"",blindImp:false,gameOver:false,cat:"",word:"",imps:[],pins:{},scores:{},votes:{},impGuesses:{},voteRound:0,scoredRound:-1,votingOpen:false,voteDeadline:0,voteSeconds:30,v:0,ts:0};
 let roomCode=null, pushTimer=null;
 let myName=null, myRevealed=false, hostPinStage=null;
 function esc(s){return (''+s).replace(/'/g,"\\'");}
@@ -437,6 +462,7 @@ async function hostFinalize(){
 }
 
 function renderHost(){
+  if(H.game==='who') return renderHostWho();
   const created=!!roomCode;
   let pills=H.players.map((n,i)=>`<span class="pill"><b>${i+1}</b>${n}${roomCode&&H.pins&&H.pins[n]?`<span class="x" title="إعادة الرمز" style="color:var(--violet-soft)" onclick="resetPin('${esc(n)}')">🔓</span>`:''}<span class="x" onclick="rmName(${i})">×</span></span>`).join("");
   let chips=[{k:"random",name:"عشوائي 🎲"}].concat(CAT_KEYS.map(k=>({k,name:CATS[k].name})))
@@ -505,6 +531,7 @@ function renderHost(){
       <span class="mark" dir="ltr">ethical</span>
       <h1>الامبوستر</h1>
     </div>
+    ${gameSwitch()}
     ${liveBlock}
     <div class="card">
       <p class="label"><span class="dot"></span> اللاعبون</p>
@@ -559,15 +586,17 @@ function renderHost(){
       </ol>
     </div>`;
 }
-function addName(){const inp=$('nameInput');const v=(inp.value||'').trim();if(!v)return;if(H.players.length>=16){toast('الحد ١٦ لاعب');return;}if(H.players.includes(v)){toast('الاسم مكرر');return;}H.players.push(v);renderHost();$('nameInput').focus();if(roomCode)pushSoon();}
-function rmName(i){const n=H.players[i];H.players.splice(i,1);if(H.imps.includes(n)){H.imps=H.imps.filter(x=>x!==n);const pool=H.players.filter(p=>!H.imps.includes(p));if(H.imps.length<H.impCount&&pool.length){H.imps.push(pool[rndInt(pool.length)]);}}renderHost();if(roomCode)pushSoon();}
+function addName(){const inp=$('nameInput');const v=(inp.value||'').trim();if(!v)return;const _max=H.game==='who'?W_MAX:16;if(H.players.length>=_max){toast('الحد '+_max+' لاعب');return;}if(H.players.includes(v)){toast('الاسم مكرر');return;}H.players.push(v);if(H.game==='who'&&Object.keys(H.wc||{}).length){H.wc[v]=whoPick();}renderHost();$('nameInput').focus();if(roomCode)pushSoon();}
+function rmName(i){const n=H.players[i];H.players.splice(i,1);if(H.wc){delete H.wc[n];}if(H.wDone){delete H.wDone[n];}if(whoMe===n)whoMe=null;if(H.imps.includes(n)){H.imps=H.imps.filter(x=>x!==n);const pool=H.players.filter(p=>!H.imps.includes(p));if(H.imps.length<H.impCount&&pool.length){H.imps.push(pool[rndInt(pool.length)]);}}renderHost();if(roomCode)pushSoon();}
 function setCat(k){H.catKey=k;renderHost();}
 function setImp(d){const maxImp=Math.max(1,H.players.length-1);H.impCount=Math.min(maxImp,Math.max(1,H.impCount+d));renderHost();}
 function pickRound(){const ck=H.catKey==='random'?CAT_KEYS[rndInt(CAT_KEYS.length)]:H.catKey;H.cat=CATS[ck].name;H.word=CATS[ck].words[rndInt(CATS[ck].words.length)];H.imps=shuffle(H.players).slice(0,Math.min(H.impCount,H.players.length-1||1));H.v=(H.v||0)+1;H.votes={};H.voteRound=H.v;H.impGuesses={};H.votingOpen=false;H.voteDeadline=0;H.gameOver=false;
   if(H.impHint||H.blindImp){const pool=CATS[ck].words.filter(w=>w!==H.word);H.impHintWord=pool.length?pool[rndInt(pool.length)]:'';} else {H.impHintWord='';}}
 async function createRoom(){
-  if(H.players.length<3){toast('ضيف ٣ لاعبين');return;}
-  roomCode=rndCode();pickRound();myRevealed=false;
+  const _who=H.game==='who';
+  if(H.players.length<(_who?2:3)){toast(_who?'ضيف لاعبين اثنين على الأقل':'ضيف ٣ لاعبين');return;}
+  if(_who&&H.players.length>W_MAX){toast('الحد الأقصى '+W_MAX+' لاعبين');return;}
+  roomCode=rndCode();if(_who){whoDeal();}else{pickRound();}myRevealed=false;
   let ok=false;for(let i=0;i<3&&!ok;i++){ok=await pushTo(roomCode,H);if(!ok)await sleep(1000*BACKOFF_SCALE);}
   if(!ok){roomCode=null;toast('تعذّر إنشاء الغرفة — تأكد من الاتصال وحاول مرة ثانية');return;}
   location.hash='host='+roomCode;hostReady=true;renderHost();startHostSync();toast('تم إنشاء الغرفة ✅');
@@ -595,14 +624,140 @@ async function resumeHost(code){
     return;
   }
   H=Object.assign(H,s);hostReady=true;renderHost();startHostSync();
+  if(H.votingOpen&&H.scoredRound!==H.voteRound){clearTimeout(_finT);_finT=setTimeout(hostFinalize,Math.max(600,H.voteDeadline-Date.now()+700));}
 }
 function cp(t){navigator.clipboard.writeText(t).then(()=>toast('تم نسخ الرابط ✓'));}
-function cpMsg(code){const link=shareLink(code);const msg=`🎭 لعبة الامبوستر — ethical\nافتحوا الرابط واضغطوا على أسمائكم 👇\n${link}`;navigator.clipboard.writeText(msg).then(()=>toast('تم نسخ الرسالة ✓'));}
+function cpMsg(code){const link=shareLink(code);const msg=`${H.game==='who'?'🕵️ لعبة من أنا؟':'🎭 لعبة الامبوستر'} — ethical\nافتحوا الرابط واضغطوا على أسمائكم 👇\n${link}`;navigator.clipboard.writeText(msg).then(()=>toast('تم نسخ الرسالة ✓'));}
+
+
+/* ═══════════ من أنا؟ (Who Am I) — isolated from the impostor game: own keys wc/wv/wDone/wScores/wLast ═══════════ */
+const W_MAX=7;
+let whoMe=null;                       // the host's own name if he plays (his card is masked on this page)
+function gameSwitch(){
+  return `<div class="seg"><button class="${H.game==='who'?'':'on'}" onclick="setGame('imp')">🎭 الامبوستر</button><button class="${H.game==='who'?'on':''}" onclick="setGame('who')">🕵️ من أنا؟</button></div>`;
+}
+async function setGame(g){
+  if(H.game===g||(g!=='imp'&&g!=='who')) return;
+  if(g==='who'&&H.players.length>W_MAX){toast('من أنا: الحد الأقصى '+W_MAX+' لاعبين — شل '+(H.players.length-W_MAX)+' أول');return;}
+  H.game=g;
+  if(g==='who'&&H.players.some(n=>!(H.wc||{})[n])) whoDeal();
+  renderHost();
+  if(roomCode&&hostReady) await pushHost();
+}
+function whoPick(){                   // one random word (+its category label) not used by anyone this round
+  const used=new Set(Object.values(H.wc||{}).map(c=>c.w));
+  let k,w,t=0;
+  do{k=H.wcat==='mix'?CAT_KEYS[rndInt(CAT_KEYS.length)]:H.wcat;w=CATS[k].words[rndInt(CATS[k].words.length)];t++;}while(used.has(w)&&t<80);
+  return {w,c:CATS[k].name};
+}
+function whoDeal(){                   // new round: every player gets a different word
+  H.wc={};H.players.forEach(n=>{H.wc[n]=whoPick();});
+  H.wv=(H.wv||0)+1;H.wDone={};H.gameOver=false;
+}
+const W_FIELDS=['wc','wv','wDone','wScores','wLast','gameOver'];
+const whoSnap=()=>JSON.parse(JSON.stringify(W_FIELDS.reduce((o,k)=>(o[k]=H[k],o),{})));
+async function whoNext(){
+  if(!hostReady||!roomCode) return;
+  await hostRun(async()=>{
+    const sv=await pullFrom(roomCode,H.rev||0);
+    if(_pullErr&&!sv){toast('تعذّر الاتصال — حاول مرة ثانية');return;}
+    mergeServer(sv);const snap=whoSnap();whoDeal();
+    const ok=await hostCommit();
+    if(!ok) Object.assign(H,snap);
+    renderHost();toast(ok?'جولة جديدة 🔄':'تعذّر الحفظ — اضغط مرة ثانية');
+  });
+}
+/* host confirms "he got it": +1 point, everyone sees who solved what, optionally straight to the next round */
+async function whoPoint(name){
+  if(!hostReady||!roomCode||!(H.wc||{})[name]||(H.wDone||{})[name]) return;
+  await hostRun(async()=>{
+    const sv=await pullFrom(roomCode,H.rev||0);
+    if(_pullErr&&!sv){toast('تعذّر الاتصال — حاول مرة ثانية');return;}
+    mergeServer(sv);const snap=whoSnap();
+    H.wScores=H.wScores||{};H.wScores[name]=(H.wScores[name]||0)+1;
+    H.wDone=H.wDone||{};H.wDone[name]=true;
+    H.wLast={n:name,w:H.wc[name].w,c:H.wc[name].c,v:H.wv};
+    if(H.wAuto) whoDeal();
+    const ok=await hostCommit();
+    if(!ok) Object.assign(H,snap);
+    renderHost();toast(ok?'✅ +1 نقطة لـ '+name:'تعذّر الحفظ — اضغط مرة ثانية');
+  });
+}
+function addWScore(name,delta){H.wScores=H.wScores||{};H.wScores[name]=Math.max(0,(H.wScores[name]||0)+delta);pushSoon();renderHost();}
+function resetWScores(){if(!confirm('تأكيد تصفير نقاط "من أنا"؟'))return;H.wScores={};pushSoon();renderHost();toast('تم تصفير النقاط');}
+function setWCat(k){H.wcat=k;renderHost();}      // applies from the next round, no network
+function renderHostWho(){
+  const created=!!roomCode, n=H.players.length;
+  const pills=H.players.map((p,i)=>`<span class="pill"><b>${i+1}</b>${p}${created&&H.pins&&H.pins[p]?`<span class="x" title="إعادة الرمز" style="color:var(--violet-soft)" onclick="resetPin('${esc(p)}')">🔓</span>`:''}<span class="x" onclick="rmName(${i})">×</span></span>`).join('');
+  const chips=[{k:'mix',name:'مختلط 🎲'}].concat(CAT_KEYS.map(k=>({k,name:CATS[k].name})))
+    .map(o=>`<button class="chip ${o.k===H.wcat?'active':''}" onclick="setWCat('${o.k}')">${o.name}</button>`).join('');
+  const rows=H.players.map(p=>{
+    const c=(H.wc||{})[p],d=(H.wDone||{})[p];
+    return `<div class="wrow${d?' done':''}"><div class="wr-name">${p}</div>
+      <div class="wr-card">${whoMe===p?'<span class="wr-mask">🙈 مخفية عنك</span>':(c?`<b dir="auto">${c.w}</b><small>${c.c}</small>`:'—')}</div>
+      <button class="wr-btn" ${d?'disabled':''} onclick="whoPoint('${esc(p)}')">${d?'✓ عرفها':'✅ +1'}</button></div>`;}).join('');
+  const meChips=H.players.map(p=>`<button class="chip ${whoMe===p?'active':''}" onclick="whoMe=(whoMe==='${esc(p)}'?null:'${esc(p)}');renderHost()">${p}</button>`).join('');
+  const live=created?`
+    <div class="card">
+      <p class="label"><span class="dot"></span> الجولة الحالية</p>
+      ${H.wLast?`<div class="wlast" style="width:auto">آخر جولة: 🎉 <b>${H.wLast.n}</b> عرف <b>${H.wLast.w}</b></div>`:''}
+      <div>${rows}</div>
+      <button class="go" style="margin-top:14px" onclick="whoNext()">⏭️ الجولة التالية</button>
+      <p class="hint" style="margin-top:10px">اضغط ✅ جنب اللي عرف كلمته — تنحسب له نقطة ${H.wAuto?'وتبدأ جولة جديدة تلقائياً':''}.</p>
+    </div>
+    <div class="card">
+      <p class="label"><span class="dot"></span> هل تلعب معاهم؟</p>
+      <p class="hint" style="margin-bottom:8px">اختر اسمك عشان تنخفي كلمتك عن هالصفحة (وشوف باقي الكلمات من رابط اللاعب).</p>
+      <div class="chips">${meChips}</div>
+    </div>
+    <div class="card">
+      <p class="label"><span class="dot"></span> لوحة النقاط</p>
+      ${renderLB(H.wScores||{},H.players,true,'addWScore')}
+      <button class="go sec" style="margin-top:12px;color:#ffb3c0;font-size:13px;padding:11px" onclick="resetWScores()">🗑️ إعادة تعيين النقاط</button>
+      <button class="go" style="margin-top:10px;background:linear-gradient(120deg,#f43f5e,#d946ef)" onclick="endGame()">🏆 إنهاء اللعبة وعرض الفائزين</button>
+    </div>
+    <div class="card">
+      <p class="label"><span class="dot"></span> رابط الغرفة (ثابت)</p>
+      <div class="linkbox">${shareLink(roomCode)}</div>
+      <button class="go" onclick="cpMsg('${roomCode}')">📋 نسخ رسالة جاهزة للديسكورد</button>
+      <button class="go sec" style="margin-top:10px" onclick="cp('${shareLink(roomCode)}')">📋 نسخ الرابط فقط</button>
+    </div>`:'';
+  $('hostView').innerHTML=`
+    <div class="brand"><span class="mark" dir="ltr">ethical</span><h1>من أنا؟</h1></div>
+    ${gameSwitch()}
+    ${live}
+    <div class="card">
+      <p class="label"><span class="dot"></span> اللاعبون (من ٢ إلى ${W_MAX})</p>
+      <div class="name-input"><input id="nameInput" placeholder="اكتب الاسم واضغط +" maxlength="20" onkeydown="if(event.key==='Enter')addName()"><button class="add-btn" onclick="addName()">+</button></div>
+      <div class="pills">${pills}</div>
+      ${n<2?`<div class="empty">ضيف ${2-n} لاعب على الأقل.</div>`:''}
+      ${n>=W_MAX?`<div class="empty">وصلت الحد الأقصى (${W_MAX}).</div>`:''}
+    </div>
+    <div class="card">
+      <p class="label"><span class="dot"></span> التصنيف (من الجولة الجاية)</p>
+      <div class="chips">${chips}</div>
+      <div style="height:12px"></div>
+      <div class="toggle"><span>أول واحد يعرف كلمته → الجولة تنتهي وتبدأ اللي بعدها</span>
+        <div class="switch ${H.wAuto?'on':''}" onclick="H.wAuto=!H.wAuto;this.classList.toggle('on')"><i></i></div></div>
+    </div>
+    ${!created?`<button class="go" ${n<2?'disabled':''} onclick="createRoom()">🕵️ أنشئ الغرفة وابدأ</button>`:''}
+    <div class="card" style="margin-top:18px">
+      <p class="label"><span class="dot"></span> كيف تلعب</p>
+      <ol class="steps">
+        <li>اكتب الأسماء (٢ إلى ${W_MAX}) واختر التصنيف، وأنشئ الغرفة.</li>
+        <li>كل لاعب يفتح الرابط، يختار اسمه ويحط رمزه.</li>
+        <li>كل واحد يشوف كلمات الباقين <b>إلا كلمته</b>.</li>
+        <li>اسألوا بعض في الديسكورد (نعم / لا) لين كل واحد يعرف وش هو.</li>
+        <li>اللي يعرف كلمته، اضغط له ✅ ويحصل نقطة.</li>
+      </ol>
+    </div>`;
+}
 
 /* ── Leaderboard helpers ── */
 const MEDALS=['🥇','🥈','🥉'];
 const MEDAL_COLOR=['gold','silver','bronze'];
-function renderLB(scores,players,editable){
+function renderLB(scores,players,editable,fn){
+  fn=fn||'addScore';
   if(!players||!players.length) return '';
   const sorted=[...players].sort((a,b)=>(scores[b]||0)-(scores[a]||0));
   if(editable){
@@ -611,9 +766,9 @@ function renderLB(scores,players,editable){
         <div class="lb-medal" style="animation-delay:${i*0.08}s">${MEDALS[i]||''}</div>
         <div class="score-name ${MEDAL_COLOR[i]||''}">${n}</div>
         <div class="score-ctrl">
-          <button onclick="addScore('${esc(n)}',-1)">−</button>
+          <button onclick="${fn}('${esc(n)}',-1)">−</button>
           <span>${scores[n]||0}</span>
-          <button onclick="addScore('${esc(n)}',1)">+</button>
+          <button onclick="${fn}('${esc(n)}',1)">+</button>
         </div>
       </div>`).join('');
   }
@@ -647,7 +802,7 @@ async function endGame(){
     if(_pullErr&&!sv){toast('تعذّر الاتصال — حاول مرة ثانية');return;}
     mergeServer(sv);H.gameOver=true;
     const ok=await hostCommit();
-    if(ok){renderEndGame($('hostView'),H.scores,H.players,true);toast('🏆 انتهت اللعبة!');}
+    if(ok){renderEndGame($('hostView'),H.game==='who'?H.wScores:H.scores,H.players,true);toast('🏆 انتهت اللعبة!');}
     else{H.gameOver=false;toast('تعذّر الحفظ — اضغط مرة ثانية');}
   });
 }
@@ -693,12 +848,37 @@ function renderEndGame(container,scores,players,isHost){
 async function newGameAfterEnd(){
   await hostRun(async()=>{
     const sv=await pullFrom(roomCode,H.rev||0);mergeServer(sv);
+    if(H.game==='who'){H.wScores={};whoDeal();await hostCommit();renderHost();return;}
     Object.keys(H.scores||{}).concat(H.players).forEach(n=>{dirtyScores[n]=1;});
     pendingDelta={};H.scores={};H.gameOver=false;
     await hostCommit();renderHost();
   });
 }
 /* ============ PLAYER ============ */
+let _wvSeen=-1;
+function renderWho(){
+  const stage=$('roleView');stage.classList.remove('imp');
+  const wc=S.wc||{},done=S.wDone||{},me=picked,pl=S.players||[];
+  if(!pl.length||!pl.every(n=>wc[n])){
+    stage.innerHTML=`<div class="pick-title">🕵️ من أنا؟</div><div class="pick-sub">الهوست يجهّز الجولة… اضغط تحديث بعد شوي</div>
+      <div class="ctl"><button class="upd" onclick="refresh(false)">🔄 تحديث</button><button onclick="picked=null;verified=false;renderPicker()">↩︎ مب أنا</button></div>`;return;
+  }
+  if(_wvSeen!==S.wv){if(_wvSeen!==-1)toast('🔄 جولة جديدة!');_wvSeen=S.wv;}
+  const cards=pl.map(n=>{
+    const c=wc[n],d=done[n];
+    if(n===me) return d
+      ?`<div class="wcard won"><div class="wn">${n} (أنت)</div><div class="ww" dir="auto">🎉 ${c.w}</div><div class="wt">${c.c}</div></div>`
+      :`<div class="wcard me"><div class="wn">${n} (أنت)</div><div class="ww mask">❓</div><div class="wt">كلمتك سرّ — اسأل الجماعة</div></div>`;
+    return `<div class="wcard${d?' won':''}"><div class="wn">${n}${d?' ✓':''}</div><div class="ww" dir="auto">${c.w}</div><div class="wt">${c.c}</div></div>`;
+  }).join('');
+  const last=S.wLast?`<div class="wlast">🎉 <b>${S.wLast.n}</b> عرف كلمته: <b dir="auto">${S.wLast.w}</b></div>`:'';
+  stage.innerHTML=`<div class="board-title">🕵️ من أنا؟</div>
+    <div class="board-sub">شوف كلمات الباقين، واسألهم (نعم / لا) في الديسكورد عشان تعرف كلمتك</div>
+    ${last}<div class="wgrid">${cards}</div>
+    ${renderLB(S.wScores||{},pl,false)}
+    <div class="ctl"><button class="upd" onclick="refresh(false)">🔄 تحديث</button>
+    <button onclick="picked=null;verified=false;renderPicker()">↩︎ مب أنا</button></div>`;
+}
 const MASK=`<svg viewBox="0 0 100 100" fill="none"><path d="M50 18c18 0 34 6 38 10 0 22-10 44-38 44S12 50 12 28c4-4 20-10 38-10Z" stroke="#a78bfa" stroke-width="3"/><ellipse cx="34" cy="40" rx="9" ry="7" fill="#a78bfa"/><ellipse cx="66" cy="40" rx="9" ry="7" fill="#a78bfa"/><path d="M40 60c4 4 16 4 20 0" stroke="#a78bfa" stroke-width="3" stroke-linecap="round"/></svg>`;
 let S=null, picked=null, revealed=false, verified=false, pinStage=null, lastV=-1, pollT=null, playerCode=null;
 
@@ -741,13 +921,13 @@ function handleState(s,first){
   if(lostPin&&!_healPin){_healPin=true;
     safeUpdate(playerCode,st=>{st.pins=st.pins||{};if(st.pins[lostPin])return false;st.pins[lostPin]=myPins[lostPin];},st=>st.pins&&st.pins[lostPin]).finally(()=>{_healPin=false;});}
   // self-heal: my vote was overwritten by a simultaneous writer → send it again
-  if(myCast&&picked&&!_healing&&S.voteRound===myCast.round&&S.votingOpen&&S.scoredRound!==S.voteRound&&Date.now()<=S.voteDeadline&&!asArr((S.votes||{})[picked]).length){
+  if(myCast&&picked&&!_healing&&S.game!=='who'&&S.voteRound===myCast.round&&S.votingOpen&&S.scoredRound!==S.voteRound&&!asArr((S.votes||{})[picked]).length){
     _healing=true; castVote(myCast.picks).finally(()=>{_healing=false;});
   }
   if(!newRoundFlag && revealed && nowTotalVotes>prevTotalVotes && nowTotalVotes>=(S.players||[]).length) toast('✅ الكل صوّت — شوف الامبوستر!');
   const votingJustOpened=!prevVotingOpen && S.votingOpen;
   if(revealed && (votingJustOpened||(S.votingOpen&&newRoundFlag))) setTimeout(startVoteCountdown,200);
-  if(S.gameOver){ renderEndGame($('roleView'),S.scores||{},S.players||[],false); return; }
+  if(S.gameOver){ renderEndGame($('roleView'),(S.game==='who'?S.wScores:S.scores)||{},S.players||[],false); return; }
   if(picked && !S.players.includes(picked)){ verified=false; renderRole(true); return; }
   if(picked && verified){ renderRole(false); if(newRoundFlag && revealed){flashSeal();toast('🔄 الكلمة تحدّثت');} }
   else renderPicker();
@@ -831,6 +1011,7 @@ function renderRole(removed){
       <button onclick="picked=null;verified=false;renderPicker()">↩︎ اختر اسم</button></div>`;
     return;
   }
+  if(S.game==='who') return renderWho();
   const imp=S.imps.includes(picked);
   stage.classList.toggle('imp', imp && !S.blindImp);
   if(!revealed){
@@ -850,22 +1031,32 @@ function startVoteCountdown(){
   function tick(){
     const el=document.getElementById('vcd');
     if(!el){clearInterval(_cdInterval);return;}
-    const rem=Math.max(0,Math.ceil((S.voteDeadline-Date.now())/1000));
-    const pct=Math.max(0,rem/(S.voteSeconds||30))*100;
+    const total=(S.voteSeconds||30), used=voteElapsedSec();
+    const rem=Math.max(0,Math.ceil(total-used));
+    const pct=Math.max(0,rem/total)*100;
     el.textContent=rem+'ث';
     el.style.color=rem<=10?'var(--red)':'var(--violet-soft)';
     const arc=document.getElementById('vcdarc');
     if(arc){const d=2*Math.PI*20;arc.style.strokeDashoffset=d*(1-pct/100);}
-    if(rem<=0){clearInterval(_cdInterval);checkVoteTimeout();}
+    if(used>total+VOTE_GRACE){clearInterval(_cdInterval);checkVoteTimeout();}   // fallback only
   }
   tick();
   _cdInterval=setInterval(tick,500);
 }
 let voteSel=[], _finAt=0, myCast=null, _healing=false, myPins={}, _healPin=false;
+/* Voting time is NEVER compared across devices (phone clocks differ).
+   Host closes voting with its own timer; players only count seconds since voting appeared on THEIR screen,
+   and close it themselves only as a fallback if the host vanished for VOTE_GRACE extra seconds. */
+let VOTE_GRACE=25, _vseen={round:null,at:0};
+function voteElapsedSec(){
+  if(!S||!S.votingOpen) return 0;
+  if(_vseen.round!==S.voteRound) _vseen={round:S.voteRound,at:Date.now()};
+  return (Date.now()-_vseen.at)/1000;
+}
 async function checkVoteTimeout(){
   _finAt=Date.now();
   const r=await safeUpdate(playerCode,st=>{
-    if(st.v!==S.v||!st.votingOpen||Date.now()<st.voteDeadline) return false;
+    if(st.v!==S.v||!st.votingOpen||voteElapsedSec()<(st.voteSeconds||30)+VOTE_GRACE) return false;
     return scoreRound(st)?undefined:false;
   },st=>st.scoredRound===st.voteRound);
   if(r){
@@ -884,6 +1075,7 @@ function toggleVote(name){
 }
 function flip(){revealed=true;drawReveal();}
 function drawReveal(){
+  if(S.game==='who'){renderWho();return;}
   const _pg=document.getElementById('impGuessInput'); const _pgv=_pg?_pg.value:'';
   const imp=S.imps.includes(picked);
   const k=S.imps.length;
@@ -919,7 +1111,7 @@ function drawReveal(){
   const myPicks=asArr(votes[picked]);
   const imps=new Set(S.imps||[]);
   const closed=S.scoredRound===S.voteRound;
-  const expired=S.votingOpen&&!closed&&Date.now()>S.voteDeadline;
+  const expired=S.votingOpen&&!closed&&voteElapsedSec()>(S.voteSeconds||30)+VOTE_GRACE;   // host seems gone
   const rows=(reveal)=>Object.entries(votes).filter(([v])=>(S.players||[]).includes(v)).map(([v,t])=>{
     const tg=asArr(t).map(x=>reveal
       ?`<span class="vtarget ${imps.has(x)?'vcorrect':'vwrong'}">${x} ${imps.has(x)?'✅':'❌'}</span>`
@@ -927,7 +1119,7 @@ function drawReveal(){
     return `<div class="vrow"><span class="vname">${v}</span><span class="varrow">صوّت على</span>${tg}</div>`;
   }).join('');
   const clock=()=>{
-    const rem=Math.max(0,Math.ceil((S.voteDeadline-Date.now())/1000));
+    const rem=Math.max(0,Math.ceil((S.voteSeconds||30)-voteElapsedSec()));
     const pct=Math.max(0,rem/(S.voteSeconds||30)*100);
     const c=2*Math.PI*20;
     return `<div class="vcd-wrap">
@@ -969,6 +1161,7 @@ function drawReveal(){
     voteHtml=`<div class="vote-panel">
       ${clock()}
       <div class="vote-title">${multi?`🗳️ اختر ${k} تظنهم الامبوستر (${voteSel.length}/${k})`:'🗳️ من تعتقد إنه الامبوستر؟'}</div>
+      ${voteElapsedSec()>=(S.voteSeconds||30)?'<div class="vote-wait" style="margin-bottom:6px">⏳ الوقت قارب ينتهي — تقدر تصوّت لين يقفل الهوست</div>':''}
       <div class="vote-grid">${others.map(n=>multi
         ?`<button class="vote-btn${voteSel.includes(n)?' sel':''}" onclick="toggleVote('${esc(n)}')">${n}</button>`
         :`<button class="vote-btn" onclick="castVote('${esc(n)}')">${n}</button>`).join('')}</div>
@@ -1018,13 +1211,13 @@ async function submitImpGuess(){
 async function castVote(arg){
   const picks=asArr(arg);
   const k=(S.imps||[]).length;
-  if(!S.votingOpen||Date.now()>S.voteDeadline){toast('التصويت مغلق');return;}
+  if(!S.votingOpen||S.scoredRound===S.voteRound){toast('التصويت مغلق');return;}
   if(picks.length!==k||new Set(picks).size!==k||picks.includes(picked)){toast('اختر '+k+' بالضبط');return;}
   let closed=false;
   myCast={round:S.voteRound,picks};          // intent: re-sent automatically if another writer overwrites it
   toast('جارٍ تسجيل صوتك…');
   const r=await safeUpdate(playerCode,st=>{
-    if(!st.votingOpen||Date.now()>st.voteDeadline){closed=true;return false;}
+    if(!st.votingOpen||st.scoredRound===st.voteRound){closed=true;return false;}
     st.votes=st.votes||{};
     if(asArr(st.votes[picked]).length) return false;
     st.votes[picked]=picks;
@@ -1042,7 +1235,7 @@ function flashSeal(){const s=$('seal');if(s){s.classList.remove('flash');void s.
 /* ============ particles + routing ============ */
 (function(){const p=$('particles');for(let i=0;i<14;i++){const s=document.createElement('span');s.style.left=Math.random()*100+'%';s.style.animationDuration=(8+Math.random()*10)+'s';s.style.animationDelay=(-Math.random()*12)+'s';s.style.opacity=(.15+Math.random()*.35);p.appendChild(s);}})();
 
-document.addEventListener&&document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(playerCode)refresh(false);else if(roomCode&&hostReady)pullFrom(roomCode).then(hostApply);});
+document.addEventListener&&document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(playerCode)refresh(false);else if(roomCode&&hostReady)pullFrom(roomCode).then(sv=>{hostApply(sv);if(H.votingOpen&&H.scoredRound!==H.voteRound&&Date.now()>=H.voteDeadline)hostFinalize();});});
 const hRoom=location.hash.match(/room=([a-z0-9]+)/i);
 const hHost=location.hash.match(/host=([a-z0-9]+)/i);
 if(hRoom){ playerInit(hRoom[1]); }
