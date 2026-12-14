@@ -417,7 +417,15 @@ function mergeServer(sv){
 const ROUND_FIELDS=['v','cat','word','imps','impHintWord','votes','voteRound','votingOpen','voteDeadline','gameOver','impGuesses'];
 const roundSnap=()=>JSON.parse(JSON.stringify(ROUND_FIELDS.reduce((o,k)=>(o[k]=H[k],o),{})));
 function roundRestore(s){Object.assign(H,s);}
-function hostRun(fn){const p=_hq.then(fn,fn);_hq=p.catch(()=>{});return p;}   // one host write at a time
+function fixLegacy(){
+  if(H.catKey!=='random'&&!CATS[H.catKey]) H.catKey='random';
+  if(H.wcat!=='mix'&&!CATS[H.wcat]) H.wcat='mix';
+  if(!['imp','who'].includes(H.game)) H.game='imp';
+  ['pins','scores','votes','impGuesses','wc','wDone','wScores'].forEach(k=>{if(!H[k]||typeof H[k]!=='object')H[k]={};});
+  if(!Array.isArray(H.players)) H.players=[];
+  if(!Array.isArray(H.imps)) H.imps=[];
+}
+function hostRun(fn){const run1=async()=>{try{return await fn();}catch(e){console.error(e);toast('صار خطأ: '+((e&&e.message)||e));}};const p=_hq.then(run1,run1);_hq=p;return p;}   // one host write at a time
 /* merge what players wrote, push, then CONFIRM it landed (nonce survives inside any later player write) */
 async function hostCommit(){
   if(!roomCode||!hostReady) return false;
@@ -590,7 +598,7 @@ function addName(){const inp=$('nameInput');const v=(inp.value||'').trim();if(!v
 function rmName(i){const n=H.players[i];H.players.splice(i,1);if(H.wc){delete H.wc[n];}if(H.wDone){delete H.wDone[n];}if(whoMe===n)whoMe=null;if(H.imps.includes(n)){H.imps=H.imps.filter(x=>x!==n);const pool=H.players.filter(p=>!H.imps.includes(p));if(H.imps.length<H.impCount&&pool.length){H.imps.push(pool[rndInt(pool.length)]);}}renderHost();if(roomCode)pushSoon();}
 function setCat(k){H.catKey=k;renderHost();}
 function setImp(d){const maxImp=Math.max(1,H.players.length-1);H.impCount=Math.min(maxImp,Math.max(1,H.impCount+d));renderHost();}
-function pickRound(){const ck=H.catKey==='random'?CAT_KEYS[rndInt(CAT_KEYS.length)]:H.catKey;H.cat=CATS[ck].name;H.word=CATS[ck].words[rndInt(CATS[ck].words.length)];H.imps=shuffle(H.players).slice(0,Math.min(H.impCount,H.players.length-1||1));H.v=(H.v||0)+1;H.votes={};H.voteRound=H.v;H.impGuesses={};H.votingOpen=false;H.voteDeadline=0;H.gameOver=false;
+function pickRound(){fixLegacy();const ck=H.catKey==='random'?CAT_KEYS[rndInt(CAT_KEYS.length)]:H.catKey;H.cat=CATS[ck].name;H.word=CATS[ck].words[rndInt(CATS[ck].words.length)];H.imps=shuffle(H.players).slice(0,Math.min(H.impCount,H.players.length-1||1));H.v=(H.v||0)+1;H.votes={};H.voteRound=H.v;H.impGuesses={};H.votingOpen=false;H.voteDeadline=0;H.gameOver=false;
   if(H.impHint||H.blindImp){const pool=CATS[ck].words.filter(w=>w!==H.word);H.impHintWord=pool.length?pool[rndInt(pool.length)]:'';} else {H.impHintWord='';}}
 async function createRoom(){
   const _who=H.game==='who';
@@ -623,7 +631,7 @@ async function resumeHost(code){
     $('hostView').innerHTML=`<div class="card"><p class="label"><span class="dot"></span> تعذّر تحميل الغرفة</p><p class="hint">الاتصال ضعيف الحين — ما تغيّر شي في اللعبة، ولا يُحفظ أي تعديل قبل ما تتحمّل.</p><button class="go" onclick="resumeHost('${code}')">🔄 إعادة المحاولة</button></div>`;
     return;
   }
-  H=Object.assign(H,s);hostReady=true;renderHost();startHostSync();
+  H=Object.assign(H,s);fixLegacy();hostReady=true;renderHost();startHostSync();
   if(H.votingOpen&&H.scoredRound!==H.voteRound){clearTimeout(_finT);_finT=setTimeout(hostFinalize,Math.max(600,H.voteDeadline-Date.now()+700));}
 }
 function cp(t){navigator.clipboard.writeText(t).then(()=>toast('تم نسخ الرابط ✓'));}
@@ -645,6 +653,7 @@ async function setGame(g){
   if(roomCode&&hostReady) await pushHost();
 }
 function whoPick(){                   // one random word (+its category label) not used by anyone this round
+  fixLegacy();
   const used=new Set(Object.values(H.wc||{}).map(c=>c.w));
   let k,w,t=0;
   do{k=H.wcat==='mix'?CAT_KEYS[rndInt(CAT_KEYS.length)]:H.wcat;w=CATS[k].words[rndInt(CATS[k].words.length)];t++;}while(used.has(w)&&t<80);
