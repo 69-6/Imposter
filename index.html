@@ -266,6 +266,28 @@
   .achip b{display:block;font-size:14px;line-height:1.1}
   .achip small{color:var(--muted);font-size:10.5px}
   .alogout{border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:12px;padding:9px 13px;font-family:inherit;font-weight:700;font-size:13px;cursor:pointer}
+  /* Named player portraits: no avatar or reserved space for other names. */
+  .player-av{--pa-size:32px;display:inline-block;width:var(--pa-size);height:var(--pa-size);flex:0 0 var(--pa-size);box-sizing:border-box;vertical-align:middle;border-radius:50%;border:1px solid var(--violet-soft);background-image:url('./assets/player-avatars.webp?v=1');background-size:300% 200%;background-repeat:no-repeat;box-shadow:0 0 10px rgba(139,92,246,.22)}
+  .pa-ket{background-position:0% 0%}.pa-kim{background-position:50% 0%}.pa-mia{background-position:100% 0%}
+  .pa-milo{background-position:0% 100%}.pa-saudi{background-position:50% 100%}.pa-ghazal{background-position:100% 100%}
+  .pill .player-av{--pa-size:26px}
+  .name-btn .player-av,.vote-btn .player-av{display:block;margin:0 auto 6px;--pa-size:42px}
+  .pills .name-btn .player-av{display:inline-block;margin:0 0 0 7px;--pa-size:30px}
+  .wcard>.player-av{--pa-size:54px;align-self:center;margin-bottom:3px}
+  .wr-name .player-av,.score-name .player-av,.lb-name .player-av,.eg-name .player-av{margin-inline-end:7px}
+  .wr-name:has(.player-av),.score-name:has(.player-av),.lb-name:has(.player-av),.eg-name:has(.player-av){display:flex;align-items:center;min-width:0;overflow-wrap:anywhere}
+  .score-name .player-av,.lb-name .player-av{--pa-size:34px}
+  .gold .player-av,.eg-d0 .player-av{border-color:var(--gold);box-shadow:0 0 12px rgba(250,204,21,.35)}
+  .silver .player-av,.eg-d1 .player-av{border-color:#c0c0c0;box-shadow:0 0 10px rgba(192,192,192,.25)}
+  .bronze .player-av,.eg-d2 .player-av{border-color:#cd7f32;box-shadow:0 0 10px rgba(205,127,50,.25)}
+  .eg-name .player-av{--pa-size:44px}.eg-card:has(.player-av){gap:8px}.eg-card:has(.player-av) .eg-rank{min-width:34px}
+  .vrow .player-av{--pa-size:22px;margin-inline-end:4px}
+  .rname .player-av{--pa-size:34px;margin-inline-end:5px}
+  .who .player-av{--pa-size:44px;margin-inline-end:6px}
+  .role-portrait{position:relative;z-index:1;--pa-size:56px;margin-bottom:-8px}
+  .seal:has(.role-portrait){gap:10px}
+  .now-word>.player-av{--pa-size:46px;margin-bottom:5px}
+  @media(max-width:360px){.eg-name .player-av{--pa-size:34px}.eg-card:has(.player-av){gap:5px;padding-inline:10px}.wr-name .player-av{--pa-size:25px}}
   @media (prefers-reduced-motion: reduce){.particles,.seal .glow{display:none}*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -491,6 +513,12 @@ function rndCode(){return Array.from(crypto.getRandomValues(new Uint8Array(16)),
 function shuffle(arr){const a=[...arr];for(let i=a.length-1;i>0;i--){const j=rndInt(i+1);[a[i],a[j]]=[a[j],a[i]];}return a;}
 let toastT;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2200);}
 function shareLink(code){return location.origin+location.pathname+'#room='+code;}
+const PLAYER_AVATARS=new Map([['ket bush','ket'],['kim','kim'],['mia','mia'],['milo','milo'],['saudipunk','saudi'],['غزل','ghazal']]);
+function playerAvatar(name,extra=''){
+  const key=PLAYER_AVATARS.get(String(name??'').normalize('NFKC').trim().toLowerCase().replace(/\s+/g,' '));
+  return key?`<span class="player-av pa-${key}${extra?' '+extra:''}" aria-hidden="true"></span>`:'';
+}
+function playerPortraitList(names){return names.map(n=>playerAvatar(n)+n).join('، ');}
 
 /* ============ HOST ============ */
 let H={players:[],game:'imp',wcat:'mix',wc:{},wv:0,wDone:{},wScores:{},wLast:null,wAuto:true,catKey:"random",impCount:1,tellCat:true,impCanGuess:false,impHint:false,impHintWord:"",blindImp:false,gameOver:false,cat:"",word:"",imps:[],pins:{},scores:{},votes:{},impGuesses:{},voteRound:0,scoredRound:-1,votingOpen:false,voteDeadline:0,voteSeconds:30,v:0,ts:0};
@@ -595,7 +623,7 @@ function renderHost(){
   _hostResultsDismissed=false;
   if(H.game==='who') return renderHostWho();
   const created=!!roomCode;
-  let pills=H.players.map((n,i)=>`<span class="pill"><b>${i+1}</b>${n}${roomCode&&H.pins&&H.pins[n]?`<span class="x" title="إعادة الرمز" style="color:var(--violet-soft)" onclick="resetPin('${esc(n)}')">🔓</span>`:''}<span class="x" onclick="rmName(${i})">×</span></span>`).join("");
+  let pills=H.players.map((n,i)=>`<span class="pill"><b>${i+1}</b>${playerAvatar(n)}${n}${roomCode&&H.pins&&H.pins[n]?`<span class="x" title="إعادة الرمز" style="color:var(--violet-soft)" onclick="resetPin('${esc(n)}')">🔓</span>`:''}<span class="x" onclick="rmName(${i})">×</span></span>`).join("");
   let chips=[{k:"random",name:"عشوائي 🎲"}].concat(CAT_KEYS.map(k=>({k,name:CATS[k].name})))
     .map(o=>`<button class="chip ${o.k===H.catKey?'active':''}" onclick="setCat('${o.k}')">${o.name}</button>`).join("");
   const maxImp=Math.max(1,H.players.length-1);
@@ -604,7 +632,7 @@ function renderHost(){
   let myCard;
   if(!myName || !H.players.includes(myName)){
     myCard = `<p class="hint">إنت لاعب معاهم — اختر اسمك عشان تشوف كلمتك:</p>
-      <div class="pills">${H.players.map(n=>`<button class="name-btn" style="padding:11px 14px;flex:0 0 auto" onclick="hostSetName('${esc(n)}')">${n}</button>`).join("")||'<span class="empty">ضيف اللاعبين أول.</span>'}</div>`;
+      <div class="pills">${H.players.map(n=>`<button class="name-btn" style="padding:11px 14px;flex:0 0 auto" onclick="hostSetName('${esc(n)}')">${playerAvatar(n)}${n}</button>`).join("")||'<span class="empty">ضيف اللاعبين أول.</span>'}</div>`;
   } else if(hostPinStage==='set'){
     myCard = `<p class="hint">يا ${myName}، حط رمز سري ٤ أرقام (يحمي اسمك من أي أحد يفتحه):</p>
       <input class="pin" id="hp1" type="tel" inputmode="numeric" maxlength="4" placeholder="٤ أرقام">
@@ -618,7 +646,7 @@ function renderHost(){
     const imp=H.imps.includes(myName);
     const showNormalCard = !imp || H.blindImp;
     const partners=(imp&&!H.blindImp)?H.imps.filter(n=>n!==myName):[];
-    myCard = `<div class="now-word">${!showNormalCard
+    myCard = `<div class="now-word">${playerAvatar(myName)}${!showNormalCard
         ? `<div class="w" style="background:none;-webkit-text-fill-color:var(--red);color:var(--red)">أنت الامبوستر 🤫</div>${H.tellCat?`<div class="c">التصنيف: ${H.cat}</div>`:''}${partners.length?`<div class="c" style="color:#ffb3c0">🤝 شريكك: ${partners.join('، ')}</div>`:''}${H.impHint&&H.impHintWord?`<div class="c" style="color:var(--gold)">💡 تلميحك: ${H.impHintWord}</div>`:''}`
         : `<div class="c">${H.cat}</div><div class="w" dir="auto">${imp&&H.blindImp?(H.impHintWord||H.word):H.word}</div>`}</div>
       <button class="go sec" style="margin-bottom:10px" onclick="window.open(shareLink(roomCode),'_blank')">🗳️ للتصويت: افتح صفحة اللاعب</button>
@@ -844,12 +872,12 @@ function resetWScores(){if(!confirm('تأكيد تصفير نقاط "من أنا
 function setWCat(k){H.wcat=k;renderHost();}      // applies from the next round, no network
 function renderHostWho(){
   const created=!!roomCode, n=H.players.length;
-  const pills=H.players.map((p,i)=>`<span class="pill"><b>${i+1}</b>${p}${created&&H.pins&&H.pins[p]?`<span class="x" title="إعادة الرمز" style="color:var(--violet-soft)" onclick="resetPin('${esc(p)}')">🔓</span>`:''}<span class="x" onclick="rmName(${i})">×</span></span>`).join('');
+  const pills=H.players.map((p,i)=>`<span class="pill"><b>${i+1}</b>${playerAvatar(p)}${p}${created&&H.pins&&H.pins[p]?`<span class="x" title="إعادة الرمز" style="color:var(--violet-soft)" onclick="resetPin('${esc(p)}')">🔓</span>`:''}<span class="x" onclick="rmName(${i})">×</span></span>`).join('');
   const chips=[{k:'mix',name:'مختلط 🎲'}].concat(CAT_KEYS.map(k=>({k,name:CATS[k].name})))
     .map(o=>`<button class="chip ${o.k===H.wcat?'active':''}" onclick="setWCat('${o.k}')">${o.name}</button>`).join('');
   const rows=H.players.map(p=>{
     const d=(H.wDone||{})[p],ready=!!(H.wc||{})[p];
-    return `<div class="wrow${d?' done':''}"><div class="wr-name">${p}</div>
+    return `<div class="wrow${d?' done':''}"><div class="wr-name">${playerAvatar(p)}${p}</div>
       <div class="wr-card"><span class="wr-mask">🔒 الكلمة مخفية</span></div>
       <button class="wr-btn" ${d||!ready?'disabled':''} onclick="whoPoint('${esc(p)}')">${d?'✓ عرفها':'✅ +1'}</button></div>`;}).join('');
   const live=created?`
@@ -917,7 +945,7 @@ function renderLB(scores,players,editable,fn){
     return sorted.map((n,i)=>`
       <div class="score-row">
         <div class="lb-medal" style="animation-delay:${i*0.08}s">${MEDALS[i]||''}</div>
-        <div class="score-name ${MEDAL_COLOR[i]||''}">${n}</div>
+        <div class="score-name ${MEDAL_COLOR[i]||''}">${playerAvatar(n)}${n}</div>
         <div class="score-ctrl">
           <button onclick="${fn}('${esc(n)}',-1)">−</button>
           <span>${scores[n]||0}</span>
@@ -928,7 +956,7 @@ function renderLB(scores,players,editable,fn){
   return `<div class="lb-card">`+sorted.map((n,i)=>`
     <div class="lb-row">
       <div class="lb-medal" style="animation-delay:${i*0.08}s">${MEDALS[i]||''}</div>
-      <div class="lb-name ${MEDAL_COLOR[i]||''}">${n}</div>
+      <div class="lb-name ${MEDAL_COLOR[i]||''}">${playerAvatar(n)}${n}</div>
       <div class="lb-pts">${scores[n]||0}</div>
     </div>`).join('')+`</div>`;
 }
@@ -987,7 +1015,7 @@ function renderEndGame(container,scores,players,isHost){
     <div class="eg-card eg-d${i}" style="--ec:${EG_COLORS[i]||'var(--muted)'}">
       <div class="eg-medal">${EG_MEDALS[i]||''}</div>
       <div class="eg-rank">${EG_LABELS[i]||''}</div>
-      <div class="eg-name">${n}</div>
+      <div class="eg-name">${playerAvatar(n)}${n}</div>
       <div class="eg-pts">${scores[n]||0} نقطة</div>
       ${i===0?'<div class="eg-particles">'+Array.from({length:14},(_,i)=>`<span style="left:${Math.random()*90+5}%;top:${Math.random()*80+10}%;--dd:${(2+Math.random()*2).toFixed(1)}s;--dl2:${(Math.random()*2).toFixed(1)}s;--tx:${Math.round(Math.random()*80-40)}px;background:${['var(--gold)','#a78bfa','var(--magenta)','#34d399','white'][i%5]}"></span>`).join('')+'</div>':''}
     </div>`).join('');
@@ -1062,9 +1090,9 @@ function renderWho(){
   const cards=pl.map(n=>{
     const c=wc[n],d=done[n];
     if(n===me) return d
-      ?`<div class="wcard won"><div class="wn">${n} (أنت)</div><div class="ww" dir="auto">🎉 ${c.w}</div><div class="wt">${c.c}</div></div>`
-      :`<div class="wcard me"><div class="wn">${n} (أنت)</div><div class="ww mask">❓</div><div class="wt">كلمتك سرّ — اسأل الجماعة</div></div>`;
-    return `<div class="wcard${d?' won':''}"><div class="wn">${n}${d?' ✓':''}</div><div class="ww" dir="auto">${c.w}</div><div class="wt">${c.c}</div></div>`;
+      ?`<div class="wcard won">${playerAvatar(n)}<div class="wn">${n} (أنت)</div><div class="ww" dir="auto">🎉 ${c.w}</div><div class="wt">${c.c}</div></div>`
+      :`<div class="wcard me">${playerAvatar(n)}<div class="wn">${n} (أنت)</div><div class="ww mask">❓</div><div class="wt">كلمتك سرّ — اسأل الجماعة</div></div>`;
+    return `<div class="wcard${d?' won':''}">${playerAvatar(n)}<div class="wn">${n}${d?' ✓':''}</div><div class="ww" dir="auto">${c.w}</div><div class="wt">${c.c}</div></div>`;
   }).join('');
   const last=S.wLast&&S.wLast.v===S.wv?`<div class="wlast">🎉 <b>${S.wLast.n}</b> عرف كلمته: <b dir="auto">${S.wLast.w}</b></div>`:'';
   stage.innerHTML=`<div class="board-title">🕵️ من أنا؟</div>
@@ -1132,7 +1160,7 @@ function renderPicker(){
   $('roleView').innerHTML=`
     <div class="pick-title">اختر اسمك</div>
     <div class="pick-sub">اضغط على اسمك، وحط رمزك السري عشان تشوف كلمتك</div>
-    <div class="names-grid">${S.players.map(n=>`<button class="name-btn" onclick="choose('${esc(n)}')">${n}${S.pins&&S.pins[n]?' 🔒':''}</button>`).join("")}</div>
+    <div class="names-grid">${S.players.map(n=>`<button class="name-btn" onclick="choose('${esc(n)}')">${playerAvatar(n)}${n}${S.pins&&S.pins[n]?' 🔒':''}</button>`).join("")}</div>
     <div class="ctl"><button class="upd" onclick="refresh(false)">🔄 تحديث</button></div>`;
 }
 function choose(n){
@@ -1212,7 +1240,7 @@ function renderRole(removed){
   if(!revealed){
     stage.innerHTML=`
       <div class="seal" id="seal" onclick="flip()"><div class="glow"></div>${MASK}
-        <div class="who">أهلاً ${picked}</div>
+        <div class="who">${playerAvatar(picked)}أهلاً ${picked}</div>
         <div class="tap">اضغط لكشف دورك</div>
         <div class="sub">تأكد ما أحد يطالع شاشتك 👀</div></div>
       <div class="role-foot" id="foot"></div>
@@ -1309,9 +1337,9 @@ function drawReveal(){
   const expired=S.votingOpen&&!closed&&voteElapsedSec()>(S.voteSeconds||30)+VOTE_GRACE;   // host seems gone
   const rows=(reveal)=>Object.entries(votes).filter(([v])=>(S.players||[]).includes(v)).map(([v,t])=>{
     const tg=asArr(t).map(x=>reveal
-      ?`<span class="vtarget ${imps.has(x)?'vcorrect':'vwrong'}">${x} ${imps.has(x)?'✅':'❌'}</span>`
-      :`<span class="vtarget">${x}</span>`).join('<span class="varrow">و</span>');
-    return `<div class="vrow"><span class="vname">${v}</span><span class="varrow">صوّت على</span>${tg}</div>`;
+      ?`<span class="vtarget ${imps.has(x)?'vcorrect':'vwrong'}">${playerAvatar(x)}${x} ${imps.has(x)?'✅':'❌'}</span>`
+      :`<span class="vtarget">${playerAvatar(x)}${x}</span>`).join('<span class="varrow">و</span>');
+    return `<div class="vrow"><span class="vname">${playerAvatar(v)}${v}</span><span class="varrow">صوّت على</span>${tg}</div>`;
   }).join('');
   const clock=()=>{
     const rem=Math.max(0,Math.ceil((S.voteSeconds||30)-voteElapsedSec()));
@@ -1330,7 +1358,7 @@ function drawReveal(){
     voteHtml=`<div class="vote-panel">
       <div class="vote-result">
         <div class="vresult-label">🎭 ${k>1?'الامبوستر الحقيقيين':'الامبوستر الحقيقي'}</div>
-        <div class="rname">${S.imps.join('، ')}</div>
+        <div class="rname">${playerPortraitList(S.imps)}</div>
         ${S.blindImp&&S.impHintWord?`<div style="font-size:13px;margin:6px 0;color:var(--muted)">🃏 ${k>1?'كلمتهم':'كلمته'} كانت: <b style="color:var(--gold)">${S.impHintWord}</b> — الحقيقية: <b style="color:var(--ok)">${S.word}</b></div>`:''}
         ${myPicks.length?(myPts?`<div class="vwon-badge">🏆 أصبت ${myPts}${k>1?' من '+k:''}! +${myPts} نقطة</div>`:'<div class="vlost-badge">❌ ما أصبت</div>'):'<div class="vlost-badge">⏰ ما صوّتت في الوقت</div>'}
       </div>
@@ -1358,8 +1386,8 @@ function drawReveal(){
       <div class="vote-title">${multi?`🗳️ اختر ${k} تظنهم الامبوستر (${voteSel.length}/${k})`:'🗳️ من تعتقد إنه الامبوستر؟'}</div>
       ${voteElapsedSec()>=(S.voteSeconds||30)?'<div class="vote-wait" style="margin-bottom:6px">⏳ الوقت قارب ينتهي — تقدر تصوّت لين يقفل الهوست</div>':''}
       <div class="vote-grid">${others.map(n=>multi
-        ?`<button class="vote-btn${voteSel.includes(n)?' sel':''}" onclick="toggleVote('${esc(n)}')">${n}</button>`
-        :`<button class="vote-btn" onclick="castVote('${esc(n)}')">${n}</button>`).join('')}</div>
+        ?`<button class="vote-btn${voteSel.includes(n)?' sel':''}" onclick="toggleVote('${esc(n)}')">${playerAvatar(n)}${n}</button>`
+        :`<button class="vote-btn" onclick="castVote('${esc(n)}')">${playerAvatar(n)}${n}</button>`).join('')}</div>
       ${multi?`<button class="go" style="margin-top:6px;padding:13px;font-size:16px" ${voteSel.length!==k?'disabled':''} onclick="castVote(voteSel.slice())">✅ تأكيد التصويت (${voteSel.length}/${k})</button>`:''}
       ${rows(false)?`<div class="vrows-wrap" style="margin-top:10px">${rows(false)}</div>`:''}
       <div class="vote-wait">${total} / ${S.players.length} صوتوا</div>
@@ -1370,7 +1398,7 @@ function drawReveal(){
   const foot = imp&&!S.blindImp
     ? (k>1?`أنتم ${k} امبوستر — تعاونوا بدون ما يبان عليكم. ما عندكم الكلمة.`:'ما عندك الكلمة. اسمع تلميحاتهم وجاوب بشكل يخليهم ما يشكّون فيك.')
     : 'احفظ الكلمة ولا تقولها صريحة. لمّحوا لها بالدور.';
-  $('roleView').innerHTML=`<div class="seal revealed" id="seal">${sealHtml}</div>
+  $('roleView').innerHTML=`<div class="seal revealed" id="seal">${playerAvatar(picked,'role-portrait')}${sealHtml}</div>
     <div class="role-foot">${foot}</div>
     ${impGuessHtml}
     ${voteHtml}
