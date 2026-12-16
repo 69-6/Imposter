@@ -233,7 +233,7 @@
   .av-ring.bad{animation:shakeX .55s ease}
   .av-ring.bad::before{background:conic-gradient(var(--red),#fb7185,var(--red))}
   @keyframes shakeX{0%,100%{transform:translateX(0)}20%{transform:translateX(-12px) rotate(-6deg)}40%{transform:translateX(11px) rotate(5deg)}60%{transform:translateX(-8px)}80%{transform:translateX(6px)}}
-  .av-ring.ok{animation:none;transform:scale(1.22) translateY(8px)}
+  .av-ring.ok{animation:none;transform:translateY(-16px) scale(1.12)}
   .av-ring.ok::before{background:conic-gradient(#34d399,#a7f3d0,#34d399);animation-duration:1s}
   .login-title{font-family:"Cairo";font-weight:900;font-size:26px;margin:14px 0 2px;background:linear-gradient(120deg,#fff,var(--violet-soft) 55%,var(--magenta));-webkit-background-clip:text;background-clip:text;color:transparent}
   .login-sub{color:var(--muted);font-size:13.5px;margin:0 0 20px}
@@ -296,44 +296,102 @@ function xorStr(s){let o="";for(let i=0;i<s.length;i++)o+=String.fromCharCode(s.
 function enc(o){return btoa(unescape(encodeURIComponent(xorStr(JSON.stringify(o))))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'');}
 function dec(t){let b=t.replace(/-/g,'+').replace(/_/g,'/');while(b.length%4)b+='=';return JSON.parse(xorStr(decodeURIComponent(escape(atob(b)))));}
 
-/* ============ Cloudflare realtime room store ============ */
-const ROOM_API='https://ethical-game-rooms.xsythe10.workers.dev';
-let BACKOFF_SCALE=1,_pullErr=false,_errToastAt=0;
-const _rooms=Object.create(null),clone=o=>o?JSON.parse(JSON.stringify(o)):o;
-function roomCache(code){return _rooms[code]||(_rooms[code]={best:null,es:null,onState:null,retry:null});}
-function acceptState(c,s,notify=false){
- if(!s||!Number.isSafeInteger(s.rev)||!Array.isArray(s.players)||c.best&&s.rev<=c.best.rev)return false;
- c.best=s;if(notify&&c.onState)c.onState(clone(s));return true;
+/* ============ realtime store (ntfy.sh, no signup) ============ */
+function topic(code){return 'ethical-imp-'+code;}
+/* ===== network layer — built around ntfy.sh's free limits:
+   12 requests/min per IP (after a 60 burst) · 250 messages/day · 200 MB/day ===== */
+let FETCH_TIMEOUT=12000, _backoffUntil=0, _lastErr=null, _errToastAt=0, BACKOFF_SCALE=1, _pullErr=false;
+function netNote(code){
+  const now=Date.now(); if(now-_errToastAt<12000) return; _errToastAt=now;
+  toast(code===42908?'⚠️ وصلت الحد اليومي للرسائل (250) على هذا الاتصال — جرّب بعد شوي أو من شبكة ثانية'
+       :code===42905?'⚠️ وصلت الحد اليومي للبيانات على هذا الاتصال'
+       :_lastErr&&_lastErr.status===429?'الخدمة مشغولة مؤقتاً — حاول لاحقاً':_lastErr&&_lastErr.status?'تعذّر الاتصال بالخدمة (HTTP '+_lastErr.status+')':'تعذّر الاتصال بالسيرفر — تأكد من الشبكة');
 }
-function netNote(){if(Date.now()-_errToastAt>6000){_errToastAt=Date.now();toast('تعذّر الاتصال بالسيرفر — حاول مرة ثانية');}}
-async function roomRequest(code,opts={}){
- const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),8000);
- try{const r=await fetch(ROOM_API+'/rooms/'+code,{...opts,cache:'no-store',signal:ctl.signal});return {status:r.status,state:await r.json()};}
- catch(e){return {status:0,state:null};}finally{clearTimeout(timer);}
+async function ntfyFetch(url,opts,tries){
+  tries=tries||3;
+  for(let i=0;i<tries;i++){
+    const wait=_backoffUntil-Date.now(); if(wait>0) await sleep(Math.min(wait,20000));
+    let tm=null;
+    try{
+      const ctl=(typeof AbortController!=='undefined')?new AbortController():null;
+      if(ctl) tm=setTimeout(()=>ctl.abort(),FETCH_TIMEOUT);        // never hang forever
+      const r=await fetch(url,Object.assign({cache:'no-store'},opts||{},ctl?{signal:ctl.signal}:{}));
+      clearTimeout(tm);
+      if(r.ok){_lastErr=null;return r;}
+      let code=0;try{code=(JSON.parse(await r.text())||{}).code||0;}catch(e){}
+      _lastErr={status:r.status,code};
+      if(r.status===429){
+        if(code===42908||code===42905){_backoffUntil=Date.now()+60000;netNote(code);return null;}   // do not keep hammering a quota
+        _backoffUntil=Date.now()+Math.min(20000,3000*Math.pow(2,i))*BACKOFF_SCALE;
+      }
+    }catch(e){clearTimeout(tm);_lastErr={status:0,code:0};}
+    if(_lastErr&&_lastErr.status>=400&&_lastErr.status<500&&_lastErr.status!==429){netNote(0);return null;}
+    if(i+1<tries)await sleep((500*Math.pow(2,i)+Math.random()*300)*BACKOFF_SCALE);
+  }
+  netNote(0);return null;
 }
-async function pullFrom(code,minRev=0){
- _pullErr=false;const c=roomCache(code),r=await roomRequest(code);
- if(r.status===200){acceptState(c,r.state);if((c.best?.rev||0)<minRev)_pullErr=true;return clone(c.best);}
- if(r.status===404){c.best=null;return null;}
- _pullErr=true;netNote();return clone(c.best);
+
+/* every device keeps the newest state it has ever seen (highest rev) — never goes backwards */
+const _rooms={};
+const clone=o=>o?JSON.parse(JSON.stringify(o)):o;
+function roomCache(code){return _rooms[code]||(_rooms[code]={best:null,bt:0,cursor:0,es:null,lastEvt:0,onState:null,_deb:null});}
+function absorb(c,o){
+  if(!o||o.event!=='message'||!o.message) return false;
+  let s;try{s=dec(o.message);}catch(e){return false;}
+  if(!s) return false;
+  const t=o.time||0; if(t>c.cursor) c.cursor=t;
+  const rv=s.rev||0,b=c.best;
+  if(!b||rv>(b.rev||0)||(rv===(b.rev||0)&&(t>c.bt||(t===c.bt&&(s.ts||0)>=(b.ts||0))))){c.best=s;c.bt=t;return true;}
+  return false;
+}
+/* first read looks back 10m→1h→12h; after that we only ask for what's NEW (tiny responses) */
+async function pullOnce(code){
+  const c=roomCache(code);
+  const wins=c.best?[String(Math.max(1,c.cursor-1))]:['all'];
+  for(const w of wins){
+    const r=await ntfyFetch('https://ntfy.sh/'+topic(code)+'/json?poll=1&since='+w);
+    if(!r) return false;
+    const txt=await r.text();
+    txt.split('\n').forEach(ln=>{if(!ln.trim())return;let o;try{o=JSON.parse(ln);}catch(e){return;}absorb(c,o);});
+    if(c.best) break;
+  }
+  return true;
+}
+async function pullFrom(code,minRev){
+  _pullErr=false;
+  const c=roomCache(code);
+  for(let i=0;i<(minRev?4:1);i++){
+    if(!(await pullOnce(code))){_pullErr=true;return clone(c.best)||null;}
+    if(!minRev||(c.best&&(c.best.rev||0)>=minRev)) return clone(c.best)||null;
+    await sleep((350+i*250)*BACKOFF_SCALE);
+  }
+  _pullErr=true;return clone(c.best)||null;
 }
 async function pushTo(code,state){
- const expected=state.rev||0,c=roomCache(code);
- const r=await roomRequest(code,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({expected,state})});
- if(r.status===200){acceptState(c,r.state);state.rev=r.state.rev;state.ts=r.state.ts;return true;}
- if(r.status===409){acceptState(c,r.state);return false;}
- netNote();return false;
+  const prev=state.rev||0;
+  state.rev=prev+1;state.ts=Date.now();
+  const payload=enc(state);
+  if(payload.length>4096){state.rev=prev;toast('بيانات الغرفة أكبر من حد الخدمة — قلّل عدد اللاعبين أو طول الأسماء');return false;}
+  const r=await ntfyFetch('https://ntfy.sh/'+topic(code),{method:'POST',body:payload},2);
+  if(!r){state.rev=prev;return false;}
+  try{const msg=JSON.parse(await r.text());if(msg.event!=='message'||msg.message!==payload){state.rev=prev;toast('لم تحفظ الخدمة بيانات الغرفة');return false;}absorb(roomCache(code),msg);}catch(e){state.rev=prev;return false;}
+  return true;
 }
+/* live updates without polling: one open connection per device instead of a request every few seconds */
 function openStream(code,onState){
- const c=roomCache(code);c.onState=onState;if(c.es&&[0,1].includes(c.es.readyState))return;clearTimeout(c.retry);
- try{const ws=new WebSocket(ROOM_API.replace(/^https:/,'wss:')+'/rooms/'+code+'/live');c.es=ws;
- ws.onopen=()=>{pullFrom(code).then(s=>{if(s&&c.es===ws&&c.onState)c.onState(s);});};
- ws.onmessage=e=>{try{acceptState(c,JSON.parse(e.data),true);}catch(err){console.error(err);}};
- ws.onerror=()=>{try{ws.close();}catch{}};
- ws.onclose=()=>{if(c.es!==ws)return;c.es=null;c.retry=setTimeout(()=>openStream(code,onState),3000);};
- }catch(e){c.retry=setTimeout(()=>openStream(code,onState),5000);}
+  const c=roomCache(code);c.onState=onState;
+  if(c.es||typeof EventSource==='undefined') return;
+  try{
+    const es=new EventSource('https://ntfy.sh/'+topic(code)+'/sse');c.es=es;
+    es.onopen=()=>{c.lastEvt=Date.now();};
+    es.addEventListener('keepalive',()=>{c.lastEvt=Date.now();});
+    es.onmessage=ev=>{
+      c.lastEvt=Date.now();let o;try{o=JSON.parse(ev.data);}catch(e){return;}
+      if(absorb(c,o)&&c.onState){clearTimeout(c._deb);c._deb=setTimeout(()=>c.onState(clone(c.best)),150);}
+    };
+  }catch(e){}
 }
-function streamAlive(code){return _rooms[code]?.es?.readyState===1;}
+function streamAlive(code){const c=_rooms[code];return !!(c&&c.es&&Date.now()-c.lastEvt<90000);}
 
 /* ============ sync helpers ============ */
 let SYNC_WAIT=900;
@@ -354,17 +412,24 @@ function scoreRound(st){
 }
 /* read-modify-write with verification, so two simultaneous writers can't erase each other */
 async function safeUpdate(code,mutate,check){
- for(let i=0;i<6;i++){const base=await pullFrom(code);if(!base||_pullErr)return null;
- if(mutate(base)===false)return base;
- if(await pushTo(code,base))return check(base)?clone(base):null;
- await sleep(100+i*100+Math.random()*120);}
- return null;
+  let base=await pullFrom(code);
+  for(let i=0;i<6;i++){
+    if(!base) return null;
+    if(mutate(base)===false) return base;
+    if(await pushTo(code,base)){
+      await sleep((SYNC_WAIT+Math.random()*SYNC_WAIT)*(1+i*0.7));      // growing random pause → colliding writers drift apart
+      const chk=await pullFrom(code);
+      if(chk&&check(chk)) return chk;
+      base=chk;                                       // reuse the verification read as next base
+    }else{await sleep(1200*BACKOFF_SCALE);base=await pullFrom(code);}
+  }
+  return null;
 }
 
 /* ============ helpers ============ */
 const $=id=>document.getElementById(id);
 function rndInt(n){return Math.floor(Math.random()*n);}
-function rndCode(){return Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,"0")).join("");}
+function rndCode(){return Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');}
 function shuffle(arr){const a=[...arr];for(let i=a.length-1;i>0;i--){const j=rndInt(i+1);[a[i],a[j]]=[a[j],a[i]];}return a;}
 let toastT;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2200);}
 function shareLink(code){return location.origin+location.pathname+'#room='+code;}
@@ -416,14 +481,19 @@ function fixLegacy(){
 function hostRun(fn){const run1=async()=>{try{return await fn();}catch(e){console.error(e);toast('صار خطأ: '+((e&&e.message)||e));}};const p=_hq.then(run1,run1);_hq=p;return p;}   // one host write at a time
 /* merge what players wrote, push, then CONFIRM it landed (nonce survives inside any later player write) */
 async function hostCommit(){
- if(!roomCode||!hostReady)return false;
- for(let i=0;i<5;i++){const sv=await pullFrom(roomCode,H.rev||0);if(_pullErr||!sv)return false;
- mergeServer(sv);H.nonce=rndCode();
- if(await pushTo(roomCode,H)){dirtyScores={};pendingDelta={};delPins={};return true;}
- await sleep(100+i*150);}
- return false;
+  if(!roomCode||!hostReady) return false;
+  for(let i=0;i<3;i++){
+    const sv=await pullFrom(roomCode,H.rev||0);
+    if(_pullErr&&!sv){await sleep(800*BACKOFF_SCALE);continue;}
+    mergeServer(sv);
+    H.nonce=rndCode()+Date.now();
+    if(!(await pushTo(roomCode,H))){await sleep(1000*BACKOFF_SCALE);continue;}
+    await sleep(Math.round(SYNC_WAIT*0.6));
+    const chk=await pullFrom(roomCode);
+    if(chk&&chk.nonce===H.nonce){dirtyScores={};pendingDelta={};delPins={};return true;}
+  }
+  return false;
 }
-
 function pushHost(){return hostRun(hostCommit);}
 function pushSoon(){clearTimeout(pushTimer);pushTimer=setTimeout(pushHost,1200);}
 function hostApply(sv){
@@ -439,7 +509,7 @@ function startHostSync(){
     _hostPollT=setTimeout(async()=>{
       if(!document.hidden){try{hostApply(await pullFrom(roomCode));}catch(e){}}
       loop();
-    },streamAlive(roomCode)?25000:10000);
+    },streamAlive(roomCode)?60000:30000);
   })();
 }
 async function hostFinalize(){
@@ -586,21 +656,22 @@ function pickRound(){fixLegacy();const ck=H.catKey==='random'?CAT_KEYS[rndInt(CA
   if(H.impHint||H.blindImp){const pool=CATS[ck].words.filter(w=>w!==H.word);H.impHintWord=pool.length?pool[rndInt(pool.length)]:'';} else {H.impHintWord='';}}
 let _creatingRoom=false;
 async function createRoom(){
- if(_creatingRoom||roomCode)return;
- const who=H.game==='who';
- if(H.players.length<(who?2:3)){toast(who?'ضيف لاعبين اثنين على الأقل':'ضيف ٣ لاعبين');return;}
- if(who&&H.players.length>W_MAX){toast('الحد الأقصى '+W_MAX+' لاعبين');return;}
- _creatingRoom=true;const btn=document.querySelector('button[onclick="createRoom()"]');
- if(btn){btn.disabled=true;btn.textContent='جارٍ إنشاء الغرفة…';}
- const old=clone(H);
- try{roomCode=rndCode();H.rev=0;H.nonce=rndCode();if(who)whoDeal();else pickRound();myRevealed=false;
- let ok=await pushTo(roomCode,H);
- if(!ok){const saved=await pullFrom(roomCode);if(saved&&saved.nonce===H.nonce){H=saved;ok=true;}}
- if(!ok){H=old;roomCode=null;renderHost();toast('تعذّر إنشاء الغرفة — حاول مرة ثانية');return;}
- location.hash='host='+roomCode;hostReady=true;renderHost();startHostSync();toast('تم إنشاء الغرفة ✅');
- }catch(e){console.error(e);H=old;roomCode=null;renderHost();toast('تعذّر إنشاء الغرفة — حاول مرة ثانية');}finally{_creatingRoom=false;}
+  if(_creatingRoom||roomCode)return;
+  const _who=H.game==='who';
+  if(H.players.length<(_who?2:3)){toast(_who?'ضيف لاعبين اثنين على الأقل':'ضيف ٣ لاعبين');return;}
+  if(_who&&H.players.length>W_MAX){toast('الحد الأقصى '+W_MAX+' لاعبين');return;}
+  _creatingRoom=true;
+  const btn=document.querySelector('button[onclick="createRoom()"]');
+  if(btn){btn.disabled=true;btn.textContent='جارٍ إنشاء الغرفة…';}
+  const old=clone(H);
+  try{
+    roomCode=rndCode();H.rev=0;if(_who)whoDeal();else pickRound();myRevealed=false;
+    const ok=await pushTo(roomCode,H);
+    if(!ok){H=old;roomCode=null;renderHost();return;}
+    location.hash='host='+roomCode;hostReady=true;renderHost();startHostSync();toast('تم إنشاء الغرفة ✅');
+  }catch(e){console.error(e);H=old;roomCode=null;renderHost();toast('تعذّر إنشاء الغرفة — حاول مرة ثانية');}
+  finally{_creatingRoom=false;}
 }
-
 async function newRound(){
   if(H.players.length<3){toast('ضيف ٣ لاعبين');return;}
   if(!hostReady) return;
@@ -904,7 +975,7 @@ function pollLoop(){
   pollT=setTimeout(async()=>{
     if(!document.hidden){try{await refresh(false);}catch(e){}}
     pollLoop();
-  },streamAlive(playerCode)?25000:(voting?4000:9000));
+  },streamAlive(playerCode)?60000:(voting?12000:30000));
 }
 async function refresh(first){
   const s=await pullFrom(playerCode);
@@ -1343,9 +1414,9 @@ async function doLogin(){
 document.addEventListener&&document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(playerCode)refresh(false);else if(roomCode&&hostReady)pullFrom(roomCode).then(sv=>{hostApply(sv);if(H.votingOpen&&H.scoredRound!==H.voteRound&&Date.now()>=H.voteDeadline)hostFinalize();});});
 // Remove referral tracking from the address without reloading or changing the room.
 try{const clean=new URL(location.href);let changed=false;for(const k of [...clean.searchParams.keys()]){if(/^utm_/i.test(k)){clean.searchParams.delete(k);changed=true;}}if(changed)history.replaceState(history.state,'',clean.pathname+clean.search+clean.hash);}catch(e){}
-const hRoom=location.hash.match(/^#room=([a-f0-9]{32})$/);
-const hHost=location.hash.match(/^#host=([a-f0-9]{32})$/);
-if(!hRoom&&!hHost&&/^#(?:room|host)=/.test(location.hash)){ $('hostView').style.display='none';$('roleView').style.display='flex';$('roleView').innerHTML='<div class="badlink">هذا الرابط قديم أو غير صالح. اطلب رابطاً جديداً من الهوست.<br><br><a href="'+location.href.split('#')[0]+'">الصفحة الرئيسية</a></div>'; }
+const hRoom=location.hash.match(/^#room=([a-z0-9]{6}|[a-f0-9]{32})$/i);
+const hHost=location.hash.match(/^#host=([a-z0-9]{6}|[a-f0-9]{32})$/i);
+if(!hRoom&&!hHost&&/^#(?:room|host)=/.test(location.hash)){ $('hostView').style.display='none';$('roleView').style.display='flex';$('roleView').innerHTML='<div class="badlink">هذا الرابط غير صالح. اطلب رابطاً جديداً من الهوست.</div>'; }
 else if(hRoom){ playerInit(hRoom[1]); }                                   // players: no login
 else gate(()=>{ if(hHost) resumeHost(hHost[1]); else renderHost(); });   // host: login first
 </script>
