@@ -803,7 +803,7 @@ function whoPick(){                   // one random word (+its category label) n
 }
 function whoDeal(){                   // new round: every player gets a different word
   H.wc={};H.players.forEach(n=>{H.wc[n]=whoPick();});
-  H.wv=(H.wv||0)+1;H.wDone={};H.gameOver=false;
+  H.wv=(H.wv||0)+1;H.wDone={};H.wLast=null;H.gameOver=false;
 }
 const W_FIELDS=['wc','wv','wDone','wScores','wLast','gameOver'];
 const whoSnap=()=>JSON.parse(JSON.stringify(W_FIELDS.reduce((o,k)=>(o[k]=H[k],o),{})));
@@ -850,7 +850,7 @@ function renderHostWho(){
   const live=created?`
     <div class="card">
       <p class="label"><span class="dot"></span> الجولة الحالية</p>
-      ${H.wLast?`<div class="wlast" style="width:auto">🎉 <b>${H.wLast.n}</b> حصل على نقطة</div>`:'' }
+      ${H.wLast&&H.wLast.v===H.wv?`<div class="wlast" style="width:auto">🎉 <b>${H.wLast.n}</b> حصل على نقطة</div>`:'' }
       <p class="hint" style="margin-bottom:12px">جميع الكلمات مخفية عن لوحة الهوست. إذا كنت تلعب معهم، افتح رابط الغرفة واختر اسمك.</p>
       <div>${rows}</div>
       <button class="go" style="margin-top:14px" onclick="whoNext()">⏭️ الجولة التالية</button>
@@ -1019,7 +1019,7 @@ function renderWho(){
       :`<div class="wcard me"><div class="wn">${n} (أنت)</div><div class="ww mask">❓</div><div class="wt">كلمتك سرّ — اسأل الجماعة</div></div>`;
     return `<div class="wcard${d?' won':''}"><div class="wn">${n}${d?' ✓':''}</div><div class="ww" dir="auto">${c.w}</div><div class="wt">${c.c}</div></div>`;
   }).join('');
-  const last=S.wLast?`<div class="wlast">🎉 <b>${S.wLast.n}</b> عرف كلمته: <b dir="auto">${S.wLast.w}</b></div>`:'';
+  const last=S.wLast&&S.wLast.v===S.wv?`<div class="wlast">🎉 <b>${S.wLast.n}</b> عرف كلمته: <b dir="auto">${S.wLast.w}</b></div>`:'';
   stage.innerHTML=`<div class="board-title">🕵️ من أنا؟</div>
     <div class="board-sub">شوف كلمات الباقين، واسألهم (نعم / لا) في الديسكورد عشان تعرف كلمتك</div>
     ${last}<div class="wgrid">${cards}</div>
