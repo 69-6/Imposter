@@ -357,7 +357,7 @@ async function pullOnce(code){
   }
   return true;
 }
-async function pullFrom(code,minRev){
+async function ntfyPullFrom(code,minRev){
   _pullErr=false;
   const c=roomCache(code);
   for(let i=0;i<(minRev?4:1);i++){
@@ -367,7 +367,7 @@ async function pullFrom(code,minRev){
   }
   _pullErr=true;return clone(c.best)||null;
 }
-async function pushTo(code,state){
+async function ntfyPushTo(code,state){
   const prev=state.rev||0;
   state.rev=prev+1;state.ts=Date.now();
   const payload=enc(state);
@@ -378,7 +378,7 @@ async function pushTo(code,state){
   return true;
 }
 /* live updates without polling: one open connection per device instead of a request every few seconds */
-function openStream(code,onState){
+function ntfyOpenStream(code,onState){
   const c=roomCache(code);c.onState=onState;
   if(c.es||typeof EventSource==='undefined') return;
   try{
@@ -391,7 +391,50 @@ function openStream(code,onState){
     };
   }catch(e){}
 }
-function streamAlive(code){const c=_rooms[code];return !!(c&&c.es&&Date.now()-c.lastEvt<90000);}
+function ntfyStreamAlive(code){const c=_rooms[code];return !!(c&&c.es&&c.es.readyState===1&&Date.now()-c.lastEvt<90000);}
+
+/* Dedicated room storage; each invitation identifies its transport, so players never split between providers. */
+const ROOM_API='https://ethical-game-rooms.xsythe10.workers.dev';
+const cfRooms=Object.create(null);
+function isCF(code){return /^c[a-f0-9]{32}$/.test(code||'');}
+function cfCache(code){return cfRooms[code]||(cfRooms[code]={best:null,ws:null,timer:null,onState:null});}
+function cfAccept(c,s,notify=false){
+ if(!s||!Number.isSafeInteger(s.rev)||!Array.isArray(s.players)||c.best&&s.rev<=c.best.rev)return false;
+ c.best=clone(s);if(notify&&c.onState)c.onState(clone(s));return true;
+}
+async function cfRequest(code,opts={},timeout=6500){
+ const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),timeout);
+ try{const r=await fetch(ROOM_API+'/rooms/'+code.slice(1),{...opts,cache:'no-store',signal:ctl.signal});let state=null;try{state=await r.json();}catch{}return {status:r.status,state};}
+ catch(e){return {status:0,state:null};}finally{clearTimeout(timer);}
+}
+async function cfPull(code,minRev=0){
+ _pullErr=false;const c=cfCache(code),r=await cfRequest(code);
+ if(r.status===200&&r.state&&Array.isArray(r.state.players)){cfAccept(c,r.state);if((c.best?.rev||0)<minRev)_pullErr=true;return clone(c.best);}
+ if(r.status===404){c.best=null;return null;}
+ _pullErr=true;return clone(c.best);
+}
+async function cfPush(code,state){
+ const c=cfCache(code),expected=state.rev||0;
+ const r=await cfRequest(code,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({expected,state})});
+ if(r.status===200&&r.state?.rev===expected+1){cfAccept(c,r.state);state.rev=r.state.rev;state.ts=r.state.ts;return true;}
+ if(r.status===409)cfAccept(c,r.state);
+ return false;
+}
+function cfOpen(code,onState){
+ const c=cfCache(code);c.onState=onState;
+ if(c.ws&&[0,1].includes(c.ws.readyState))return;
+ clearTimeout(c.timer);
+ try{const ws=new WebSocket(ROOM_API.replace(/^https:/,'wss:')+'/rooms/'+code.slice(1)+'/live');c.ws=ws;
+ ws.onopen=()=>{cfPull(code).then(s=>{if(s&&c.ws===ws&&c.onState)c.onState(s);});};
+ ws.onmessage=e=>{try{cfAccept(c,JSON.parse(e.data),true);}catch{}};
+ ws.onerror=()=>{try{ws.close();}catch{}};
+ ws.onclose=()=>{if(c.ws!==ws)return;c.ws=null;c.timer=setTimeout(()=>cfOpen(code,onState),4000);};
+ }catch(e){c.timer=setTimeout(()=>cfOpen(code,onState),5000);}
+}
+function pullFrom(code,minRev){return isCF(code)?cfPull(code,minRev):ntfyPullFrom(code,minRev);}
+function pushTo(code,state){return isCF(code)?cfPush(code,state):ntfyPushTo(code,state);}
+function openStream(code,onState){return isCF(code)?cfOpen(code,onState):ntfyOpenStream(code,onState);}
+function streamAlive(code){return isCF(code)?cfCache(code).ws?.readyState===1:ntfyStreamAlive(code);}
 
 /* ============ sync helpers ============ */
 let SYNC_WAIT=900;
@@ -412,6 +455,16 @@ function scoreRound(st){
 }
 /* read-modify-write with verification, so two simultaneous writers can't erase each other */
 async function safeUpdate(code,mutate,check){
+  if(isCF(code)){
+    for(let i=0;i<5;i++){
+      const base=await pullFrom(code);
+      if(!base||_pullErr)return null;
+      if(mutate(base)===false)return base;
+      if(await pushTo(code,base))return check(base)?clone(base):null;
+      await sleep(100+i*150);
+    }
+    return null;
+  }
   let base=await pullFrom(code);
   for(let i=0;i<6;i++){
     if(!base) return null;
@@ -482,6 +535,16 @@ function hostRun(fn){const run1=async()=>{try{return await fn();}catch(e){consol
 /* merge what players wrote, push, then CONFIRM it landed (nonce survives inside any later player write) */
 async function hostCommit(){
   if(!roomCode||!hostReady) return false;
+  if(isCF(roomCode)){
+    for(let i=0;i<5;i++){
+      const sv=await pullFrom(roomCode,H.rev||0);
+      if(!sv||_pullErr)return false;
+      mergeServer(sv);H.nonce=rndCode();
+      if(await pushTo(roomCode,H)){dirtyScores={};pendingDelta={};delPins={};return true;}
+      await sleep(100+i*150);
+    }
+    return false;
+  }
   for(let i=0;i<3;i++){
     const sv=await pullFrom(roomCode,H.rev||0);
     if(_pullErr&&!sv){await sleep(800*BACKOFF_SCALE);continue;}
@@ -665,9 +728,19 @@ async function createRoom(){
   if(btn){btn.disabled=true;btn.textContent='جارٍ إنشاء الغرفة…';}
   const old=clone(H);
   try{
-    roomCode=rndCode();H.rev=0;if(_who)whoDeal();else pickRound();myRevealed=false;
-    const ok=await pushTo(roomCode,H);
-    if(!ok){H=old;roomCode=null;renderHost();return;}
+    roomCode='c'+rndCode();H.rev=0;H.nonce=rndCode();
+    if(_who)whoDeal();else pickRound();myRevealed=false;
+    let ok=await pushTo(roomCode,H);
+    if(!ok){
+      const saved=await cfPull(roomCode);
+      if(saved&&saved.nonce===H.nonce){H=saved;ok=true;}
+    }
+    if(!ok){
+      // A new code is used on fallback: a room is never hosted by both services.
+      roomCode=rndCode();H.rev=0;H.nonce=rndCode();
+      ok=await pushTo(roomCode,H);
+    }
+    if(!ok){H=old;roomCode=null;renderHost();toast('تعذّر إنشاء الغرفة في الخدمتين — تحقق من الإنترنت وحاول مجدداً');return;}
     location.hash='host='+roomCode;hostReady=true;renderHost();startHostSync();toast('تم إنشاء الغرفة ✅');
   }catch(e){console.error(e);H=old;roomCode=null;renderHost();toast('تعذّر إنشاء الغرفة — حاول مرة ثانية');}
   finally{_creatingRoom=false;}
@@ -1414,11 +1487,11 @@ async function doLogin(){
 document.addEventListener&&document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(playerCode)refresh(false);else if(roomCode&&hostReady)pullFrom(roomCode).then(sv=>{hostApply(sv);if(H.votingOpen&&H.scoredRound!==H.voteRound&&Date.now()>=H.voteDeadline)hostFinalize();});});
 // Remove referral tracking from the address without reloading or changing the room.
 try{const clean=new URL(location.href);let changed=false;for(const k of [...clean.searchParams.keys()]){if(/^utm_/i.test(k)){clean.searchParams.delete(k);changed=true;}}if(changed)history.replaceState(history.state,'',clean.pathname+clean.search+clean.hash);}catch(e){}
-const hRoom=location.hash.match(/^#room=([a-z0-9]{6}|[a-f0-9]{32})$/i);
-const hHost=location.hash.match(/^#host=([a-z0-9]{6}|[a-f0-9]{32})$/i);
+const hRoom=location.hash.match(/^#room=(c[a-f0-9]{32}|[a-z0-9]{6}|[a-f0-9]{32})$/i);
+const hHost=location.hash.match(/^#host=(c[a-f0-9]{32}|[a-z0-9]{6}|[a-f0-9]{32})$/i);
 if(!hRoom&&!hHost&&/^#(?:room|host)=/.test(location.hash)){ $('hostView').style.display='none';$('roleView').style.display='flex';$('roleView').innerHTML='<div class="badlink">هذا الرابط غير صالح. اطلب رابطاً جديداً من الهوست.</div>'; }
-else if(hRoom){ playerInit(hRoom[1]); }                                   // players: no login
-else gate(()=>{ if(hHost) resumeHost(hHost[1]); else renderHost(); });   // host: login first
+else if(hRoom){ playerInit(hRoom[1].toLowerCase()); }                                   // players: no login
+else gate(()=>{ if(hHost) resumeHost(hHost[1].toLowerCase()); else renderHost(); });   // host: login first
 </script>
 </body>
 </html>
