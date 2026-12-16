@@ -296,99 +296,44 @@ function xorStr(s){let o="";for(let i=0;i<s.length;i++)o+=String.fromCharCode(s.
 function enc(o){return btoa(unescape(encodeURIComponent(xorStr(JSON.stringify(o))))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'');}
 function dec(t){let b=t.replace(/-/g,'+').replace(/_/g,'/');while(b.length%4)b+='=';return JSON.parse(xorStr(decodeURIComponent(escape(atob(b)))));}
 
-/* ============ realtime store (ntfy.sh, no signup) ============ */
-function topic(code){return 'ethical-imp-'+code;}
-/* ===== network layer — built around ntfy.sh's free limits:
-   12 requests/min per IP (after a 60 burst) · 250 messages/day · 200 MB/day ===== */
-let FETCH_TIMEOUT=12000, _backoffUntil=0, _lastErr=null, _errToastAt=0, BACKOFF_SCALE=1, _pullErr=false;
-function netNote(code){
-  const now=Date.now(); if(now-_errToastAt<12000) return; _errToastAt=now;
-  toast(code===42908?'⚠️ وصلت الحد اليومي للرسائل (250) على هذا الاتصال — جرّب بعد شوي أو من شبكة ثانية'
-       :code===42905?'⚠️ وصلت الحد اليومي للبيانات على هذا الاتصال'
-       :'تعذّر الاتصال بالسيرفر — بنعيد المحاولة تلقائياً');
+/* ============ Cloudflare realtime room store ============ */
+const ROOM_API='https://ethical-game-rooms.xsythe10.workers.dev';
+let BACKOFF_SCALE=1,_pullErr=false,_errToastAt=0;
+const _rooms=Object.create(null),clone=o=>o?JSON.parse(JSON.stringify(o)):o;
+function roomCache(code){return _rooms[code]||(_rooms[code]={best:null,es:null,onState:null,retry:null});}
+function acceptState(c,s,notify=false){
+ if(!s||!Number.isSafeInteger(s.rev)||!Array.isArray(s.players)||c.best&&s.rev<=c.best.rev)return false;
+ c.best=s;if(notify&&c.onState)c.onState(clone(s));return true;
 }
-async function ntfyFetch(url,opts,tries){
-  tries=tries||3;
-  for(let i=0;i<tries;i++){
-    const wait=_backoffUntil-Date.now(); if(wait>0) await sleep(Math.min(wait,20000));
-    let tm=null;
-    try{
-      const ctl=(typeof AbortController!=='undefined')?new AbortController():null;
-      if(ctl) tm=setTimeout(()=>ctl.abort(),FETCH_TIMEOUT);        // never hang forever
-      const r=await fetch(url,Object.assign({cache:'no-store'},opts||{},ctl?{signal:ctl.signal}:{}));
-      clearTimeout(tm);
-      if(r.ok){_lastErr=null;return r;}
-      let code=0;try{code=(JSON.parse(await r.text())||{}).code||0;}catch(e){}
-      _lastErr={status:r.status,code};
-      if(r.status===429){
-        if(code===42908||code===42905){netNote(code);return null;}   // daily quota: retrying can't help
-        _backoffUntil=Date.now()+Math.min(20000,3000*Math.pow(2,i))*BACKOFF_SCALE;
-      }
-    }catch(e){clearTimeout(tm);_lastErr={status:0,code:0};}
-    await sleep((500*Math.pow(2,i)+Math.random()*300)*BACKOFF_SCALE);
-  }
-  netNote(0);return null;
+function netNote(){if(Date.now()-_errToastAt>6000){_errToastAt=Date.now();toast('تعذّر الاتصال بالسيرفر — حاول مرة ثانية');}}
+async function roomRequest(code,opts={}){
+ const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),8000);
+ try{const r=await fetch(ROOM_API+'/rooms/'+code,{...opts,cache:'no-store',signal:ctl.signal});return {status:r.status,state:await r.json()};}
+ catch(e){return {status:0,state:null};}finally{clearTimeout(timer);}
 }
-
-/* every device keeps the newest state it has ever seen (highest rev) — never goes backwards */
-const _rooms={};
-const clone=o=>o?JSON.parse(JSON.stringify(o)):o;
-function roomCache(code){return _rooms[code]||(_rooms[code]={best:null,bt:0,cursor:0,es:null,lastEvt:0,onState:null,_deb:null});}
-function absorb(c,o){
-  if(!o||o.event!=='message'||!o.message) return false;
-  let s;try{s=dec(o.message);}catch(e){return false;}
-  if(!s) return false;
-  const t=o.time||0; if(t>c.cursor) c.cursor=t;
-  const rv=s.rev||0,b=c.best;
-  if(!b||rv>(b.rev||0)||(rv===(b.rev||0)&&(t>c.bt||(t===c.bt&&(s.ts||0)>=(b.ts||0))))){c.best=s;c.bt=t;return true;}
-  return false;
-}
-/* first read looks back 10m→1h→12h; after that we only ask for what's NEW (tiny responses) */
-async function pullOnce(code){
-  const c=roomCache(code);
-  const wins=c.best?[String(Math.max(1,c.cursor-3))]:['10m','1h','12h'];
-  for(const w of wins){
-    const r=await ntfyFetch('https://ntfy.sh/'+topic(code)+'/json?poll=1&since='+w);
-    if(!r) return false;
-    const txt=await r.text();
-    txt.split('\n').forEach(ln=>{if(!ln.trim())return;let o;try{o=JSON.parse(ln);}catch(e){return;}absorb(c,o);});
-    if(c.best) break;
-  }
-  return true;
-}
-async function pullFrom(code,minRev){
-  _pullErr=false;
-  const c=roomCache(code);
-  for(let i=0;i<(minRev?4:1);i++){
-    if(!(await pullOnce(code))){_pullErr=true;return clone(c.best)||null;}
-    if(!minRev||(c.best&&(c.best.rev||0)>=minRev)) return clone(c.best)||null;
-    await sleep((350+i*250)*BACKOFF_SCALE);
-  }
-  _pullErr=true;return clone(c.best)||null;
+async function pullFrom(code,minRev=0){
+ _pullErr=false;const c=roomCache(code),r=await roomRequest(code);
+ if(r.status===200){acceptState(c,r.state);if((c.best?.rev||0)<minRev)_pullErr=true;return clone(c.best);}
+ if(r.status===404){c.best=null;return null;}
+ _pullErr=true;netNote();return clone(c.best);
 }
 async function pushTo(code,state){
-  const prev=state.rev||0;
-  state.rev=prev+1;state.ts=Date.now();
-  const r=await ntfyFetch('https://ntfy.sh/'+topic(code),{method:'POST',body:enc(state)});
-  if(!r){state.rev=prev;return false;}               // failed → don't burn a revision number
-  try{absorb(roomCache(code),JSON.parse(await r.text()));}catch(e){}   // we immediately know our own write
-  return true;
+ const expected=state.rev||0,c=roomCache(code);
+ const r=await roomRequest(code,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({expected,state})});
+ if(r.status===200){acceptState(c,r.state);state.rev=r.state.rev;state.ts=r.state.ts;return true;}
+ if(r.status===409){acceptState(c,r.state);return false;}
+ netNote();return false;
 }
-/* live updates without polling: one open connection per device instead of a request every few seconds */
 function openStream(code,onState){
-  const c=roomCache(code);c.onState=onState;
-  if(c.es||typeof EventSource==='undefined') return;
-  try{
-    const es=new EventSource('https://ntfy.sh/'+topic(code)+'/sse');c.es=es;
-    es.onopen=()=>{c.lastEvt=Date.now();};
-    es.addEventListener('keepalive',()=>{c.lastEvt=Date.now();});
-    es.onmessage=ev=>{
-      c.lastEvt=Date.now();let o;try{o=JSON.parse(ev.data);}catch(e){return;}
-      if(absorb(c,o)&&c.onState){clearTimeout(c._deb);c._deb=setTimeout(()=>c.onState(clone(c.best)),150);}
-    };
-  }catch(e){}
+ const c=roomCache(code);c.onState=onState;if(c.es&&[0,1].includes(c.es.readyState))return;clearTimeout(c.retry);
+ try{const ws=new WebSocket(ROOM_API.replace(/^https:/,'wss:')+'/rooms/'+code+'/live');c.es=ws;
+ ws.onopen=()=>{pullFrom(code).then(s=>{if(s&&c.es===ws&&c.onState)c.onState(s);});};
+ ws.onmessage=e=>{try{acceptState(c,JSON.parse(e.data),true);}catch(err){console.error(err);}};
+ ws.onerror=()=>{try{ws.close();}catch{}};
+ ws.onclose=()=>{if(c.es!==ws)return;c.es=null;c.retry=setTimeout(()=>openStream(code,onState),3000);};
+ }catch(e){c.retry=setTimeout(()=>openStream(code,onState),5000);}
 }
-function streamAlive(code){const c=_rooms[code];return !!(c&&c.es&&Date.now()-c.lastEvt<90000);}
+function streamAlive(code){return _rooms[code]?.es?.readyState===1;}
 
 /* ============ sync helpers ============ */
 let SYNC_WAIT=900;
@@ -409,24 +354,17 @@ function scoreRound(st){
 }
 /* read-modify-write with verification, so two simultaneous writers can't erase each other */
 async function safeUpdate(code,mutate,check){
-  let base=await pullFrom(code);
-  for(let i=0;i<6;i++){
-    if(!base) return null;
-    if(mutate(base)===false) return base;
-    if(await pushTo(code,base)){
-      await sleep((SYNC_WAIT+Math.random()*SYNC_WAIT)*(1+i*0.7));      // growing random pause → colliding writers drift apart
-      const chk=await pullFrom(code);
-      if(chk&&check(chk)) return chk;
-      base=chk;                                       // reuse the verification read as next base
-    }else{await sleep(1200*BACKOFF_SCALE);base=await pullFrom(code);}
-  }
-  return null;
+ for(let i=0;i<6;i++){const base=await pullFrom(code);if(!base||_pullErr)return null;
+ if(mutate(base)===false)return base;
+ if(await pushTo(code,base))return check(base)?clone(base):null;
+ await sleep(100+i*100+Math.random()*120);}
+ return null;
 }
 
 /* ============ helpers ============ */
 const $=id=>document.getElementById(id);
 function rndInt(n){return Math.floor(Math.random()*n);}
-function rndCode(){let s="";const a="abcdefghijkmnpqrstuvwxyz23456789";for(let i=0;i<6;i++)s+=a[rndInt(a.length)];return s;}
+function rndCode(){return Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,"0")).join("");}
 function shuffle(arr){const a=[...arr];for(let i=a.length-1;i>0;i--){const j=rndInt(i+1);[a[i],a[j]]=[a[j],a[i]];}return a;}
 let toastT;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2200);}
 function shareLink(code){return location.href.split('#')[0]+'#room='+code;}
@@ -478,19 +416,14 @@ function fixLegacy(){
 function hostRun(fn){const run1=async()=>{try{return await fn();}catch(e){console.error(e);toast('صار خطأ: '+((e&&e.message)||e));}};const p=_hq.then(run1,run1);_hq=p;return p;}   // one host write at a time
 /* merge what players wrote, push, then CONFIRM it landed (nonce survives inside any later player write) */
 async function hostCommit(){
-  if(!roomCode||!hostReady) return false;
-  for(let i=0;i<3;i++){
-    const sv=await pullFrom(roomCode,H.rev||0);
-    if(_pullErr&&!sv){await sleep(800*BACKOFF_SCALE);continue;}
-    mergeServer(sv);
-    H.nonce=rndCode()+Date.now();
-    if(!(await pushTo(roomCode,H))){await sleep(1000*BACKOFF_SCALE);continue;}
-    await sleep(Math.round(SYNC_WAIT*0.6));
-    const chk=await pullFrom(roomCode);
-    if(chk&&chk.nonce===H.nonce){dirtyScores={};pendingDelta={};delPins={};return true;}
-  }
-  return false;
+ if(!roomCode||!hostReady)return false;
+ for(let i=0;i<5;i++){const sv=await pullFrom(roomCode,H.rev||0);if(_pullErr||!sv)return false;
+ mergeServer(sv);H.nonce=rndCode();
+ if(await pushTo(roomCode,H)){dirtyScores={};pendingDelta={};delPins={};return true;}
+ await sleep(100+i*150);}
+ return false;
 }
+
 function pushHost(){return hostRun(hostCommit);}
 function pushSoon(){clearTimeout(pushTimer);pushTimer=setTimeout(pushHost,1200);}
 function hostApply(sv){
@@ -651,15 +584,23 @@ function setCat(k){H.catKey=k;renderHost();}
 function setImp(d){const maxImp=Math.max(1,H.players.length-1);H.impCount=Math.min(maxImp,Math.max(1,H.impCount+d));renderHost();}
 function pickRound(){fixLegacy();const ck=H.catKey==='random'?CAT_KEYS[rndInt(CAT_KEYS.length)]:H.catKey;H.cat=CATS[ck].name;H.word=CATS[ck].words[rndInt(CATS[ck].words.length)];H.imps=shuffle(H.players).slice(0,Math.min(H.impCount,H.players.length-1||1));H.v=(H.v||0)+1;H.votes={};H.voteRound=H.v;H.impGuesses={};H.votingOpen=false;H.voteDeadline=0;H.gameOver=false;
   if(H.impHint||H.blindImp){const pool=CATS[ck].words.filter(w=>w!==H.word);H.impHintWord=pool.length?pool[rndInt(pool.length)]:'';} else {H.impHintWord='';}}
+let _creatingRoom=false;
 async function createRoom(){
-  const _who=H.game==='who';
-  if(H.players.length<(_who?2:3)){toast(_who?'ضيف لاعبين اثنين على الأقل':'ضيف ٣ لاعبين');return;}
-  if(_who&&H.players.length>W_MAX){toast('الحد الأقصى '+W_MAX+' لاعبين');return;}
-  roomCode=rndCode();if(_who){whoDeal();}else{pickRound();}myRevealed=false;
-  let ok=false;for(let i=0;i<3&&!ok;i++){ok=await pushTo(roomCode,H);if(!ok)await sleep(1000*BACKOFF_SCALE);}
-  if(!ok){roomCode=null;toast('تعذّر إنشاء الغرفة — تأكد من الاتصال وحاول مرة ثانية');return;}
-  location.hash='host='+roomCode;hostReady=true;renderHost();startHostSync();toast('تم إنشاء الغرفة ✅');
+ if(_creatingRoom||roomCode)return;
+ const who=H.game==='who';
+ if(H.players.length<(who?2:3)){toast(who?'ضيف لاعبين اثنين على الأقل':'ضيف ٣ لاعبين');return;}
+ if(who&&H.players.length>W_MAX){toast('الحد الأقصى '+W_MAX+' لاعبين');return;}
+ _creatingRoom=true;const btn=document.querySelector('button[onclick="createRoom()"]');
+ if(btn){btn.disabled=true;btn.textContent='جارٍ إنشاء الغرفة…';}
+ const old=clone(H);
+ try{roomCode=rndCode();H.rev=0;H.nonce=rndCode();if(who)whoDeal();else pickRound();myRevealed=false;
+ let ok=await pushTo(roomCode,H);
+ if(!ok){const saved=await pullFrom(roomCode);if(saved&&saved.nonce===H.nonce){H=saved;ok=true;}}
+ if(!ok){H=old;roomCode=null;renderHost();toast('تعذّر إنشاء الغرفة — حاول مرة ثانية');return;}
+ location.hash='host='+roomCode;hostReady=true;renderHost();startHostSync();toast('تم إنشاء الغرفة ✅');
+ }catch(e){console.error(e);H=old;roomCode=null;renderHost();toast('تعذّر إنشاء الغرفة — حاول مرة ثانية');}finally{_creatingRoom=false;}
 }
+
 async function newRound(){
   if(H.players.length<3){toast('ضيف ٣ لاعبين');return;}
   if(!hostReady) return;
@@ -685,9 +626,13 @@ async function resumeHost(code){
   H=Object.assign(H,s);fixLegacy();hostReady=true;renderHost();startHostSync();
   if(H.votingOpen&&H.scoredRound!==H.voteRound){clearTimeout(_finT);_finT=setTimeout(hostFinalize,Math.max(600,H.voteDeadline-Date.now()+700));}
 }
-function cp(t){navigator.clipboard.writeText(t).then(()=>toast('تم نسخ الرابط ✓'));}
-function cpMsg(code){const link=shareLink(code);const msg=`${H.game==='who'?'🕵️ لعبة من أنا؟':'🎭 لعبة الامبوستر'} — ethical\nافتحوا الرابط واضغطوا على أسمائكم 👇\n${link}`;navigator.clipboard.writeText(msg).then(()=>toast('تم نسخ الرسالة ✓'));}
-
+async function cp(t,label='تم نسخ الرابط ✓'){
+ try{await navigator.clipboard.writeText(t);toast(label);return;}catch(e){}
+ const a=document.createElement('textarea');a.value=t;a.readOnly=true;a.style.cssText='position:fixed;top:0;left:0;opacity:.01';document.body.appendChild(a);
+ a.select();a.setSelectionRange(0,t.length);let ok=false;try{ok=document.execCommand('copy');}catch(e){}a.remove();
+ if(ok)toast(label);else window.prompt('انسخ النص من هنا:',t);
+}
+function cpMsg(code){return cp((H.game==='who'?'🕵️ لعبة من أنا؟':'🎭 لعبة الامبوستر')+' — ethical\nافتحوا الرابط واضغطوا على أسمائكم 👇\n'+shareLink(code),'تم نسخ الرسالة ✓');}
 
 /* ═══════════ من أنا؟ (Who Am I) — isolated from the impostor game: own keys wc/wv/wDone/wScores/wLast ═══════════ */
 const W_MAX=7;
@@ -1396,9 +1341,10 @@ async function doLogin(){
 }
 
 document.addEventListener&&document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(playerCode)refresh(false);else if(roomCode&&hostReady)pullFrom(roomCode).then(sv=>{hostApply(sv);if(H.votingOpen&&H.scoredRound!==H.voteRound&&Date.now()>=H.voteDeadline)hostFinalize();});});
-const hRoom=location.hash.match(/room=([a-z0-9]+)/i);
-const hHost=location.hash.match(/host=([a-z0-9]+)/i);
-if(hRoom){ playerInit(hRoom[1]); }                                   // players: no login
+const hRoom=location.hash.match(/^#room=([a-f0-9]{32})$/);
+const hHost=location.hash.match(/^#host=([a-f0-9]{32})$/);
+if(!hRoom&&!hHost&&/^#(?:room|host)=/.test(location.hash)){ $('hostView').style.display='none';$('roleView').style.display='flex';$('roleView').innerHTML='<div class="badlink">هذا الرابط قديم أو غير صالح. اطلب رابطاً جديداً من الهوست.<br><br><a href="'+location.href.split('#')[0]+'">الصفحة الرئيسية</a></div>'; }
+else if(hRoom){ playerInit(hRoom[1]); }                                   // players: no login
 else gate(()=>{ if(hHost) resumeHost(hHost[1]); else renderHost(); });   // host: login first
 </script>
 </body>
