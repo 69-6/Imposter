@@ -289,6 +289,30 @@
   .seal:has(.role-portrait){gap:10px}
   .now-word>.player-av{--pa-size:46px;margin-bottom:5px}
   @media(max-width:360px){.eg-name .player-av{--pa-size:34px}.eg-card:has(.player-av){gap:5px;padding-inline:10px}.wr-name .player-av{--pa-size:25px}}
+  /* Host-managed portraits, independent of room state. */
+  .pa-slot:not(.player-av){display:none!important}
+  .pa-custom{background-size:cover;background-position:center}
+  .auth-actions{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+  .av-admin{color:var(--violet-soft);border-color:var(--line)}
+  .av-overlay{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;background:rgba(14,11,22,.82);padding:16px;backdrop-filter:blur(7px)}
+  .av-overlay[hidden]{display:none}
+  .av-dialog{width:min(480px,100%);max-height:90vh;max-height:90dvh;overflow:auto;overscroll-behavior:contain;margin:0;padding:20px}
+  .av-header,.av-row{display:flex;align-items:center;gap:10px;justify-content:space-between}
+  .av-header h2{font-family:Cairo,sans-serif;font-size:20px;margin:0}
+  .av-close{border:1px solid var(--line);background:var(--surface2);color:var(--text);border-radius:11px;width:38px;height:38px;font-size:24px;cursor:pointer}
+  .av-preview{display:flex;align-items:center;gap:12px;margin:13px 0}
+  .av-preview img{width:76px;height:76px;object-fit:cover;border-radius:50%;border:2px solid var(--violet-soft);box-shadow:0 0 15px rgba(139,92,246,.3)}
+  .av-preview img[hidden]{display:none}
+  .av-field{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface2);color:var(--text);font-family:inherit;font-size:16px;margin:6px 0;outline:none}
+  .av-field:focus{border-color:var(--violet)}
+  .av-list{margin-top:12px;border-top:1px solid var(--line)}
+  .av-row{border-bottom:1px solid var(--line);padding:10px 0;flex-wrap:wrap}
+  .av-row:last-child{border-bottom:0}
+  .av-person{flex:1;min-width:70px;overflow-wrap:anywhere;display:flex;align-items:center;gap:8px;font-weight:700}
+  .av-row .player-av{--pa-size:36px}
+  .av-tools{display:flex;gap:6px;flex-wrap:wrap}
+  .av-tools button{border:1px solid var(--line);background:var(--surface2);border-radius:10px;padding:8px;color:var(--text);font-family:inherit;font-weight:600;cursor:pointer}
+  .av-status{min-height:23px;color:var(--muted);font-size:13px;margin:8px 0}
   @media (prefers-reduced-motion: reduce){.particles,.seal .glow{display:none}*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -297,6 +321,7 @@
 <div class="wrap" id="hostView"></div>
 <div class="role-stage" id="roleView" style="display:none"></div>
 <div class="toast" id="toast"></div>
+<div id="avatarAdmin" class="av-overlay" hidden></div>
 
 <script>
 /* ============ WORD BANKS (100+ each) ============ */
@@ -515,11 +540,133 @@ function shuffle(arr){const a=[...arr];for(let i=a.length-1;i>0;i--){const j=rnd
 let toastT;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2200);}
 function shareLink(code){return location.origin+location.pathname+'#room='+code;}
 const PLAYER_AVATARS=new Map([['ket bush','ket'],['kim','kim'],['mia','mia'],['milo','milo'],['saudipunk','saudi'],['غزل','ghazal'],['luci','luci'],['maria','luci']]);
+const AVATAR_API=ROOM_API+'/avatars';
+let avatarRegistry=new Map(),avatarRefreshTask=null,avatarLastRead=0,avatarAdminKey='',avatarDraft='',avatarBusy=false,avatarFileSeq=0;
+function avatarName(name){return String(name??'').normalize('NFKC').trim().toLowerCase().replace(/\s+/g,' ');}
+function avatarEscape(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function avatarValidName(n){return n.length>0&&n.length<=20&&!/[\u0000-\u001f\u007f<>&"'\\/]/u.test(n);}
+function avatarInfo(name){
+ const key=avatarName(name),entry=avatarRegistry.get(key);
+ if(entry?.deleted)return {cls:'',url:''};
+ if(entry)return {cls:'player-av pa-custom',url:AVATAR_API+'/image/'+encodeURIComponent(key)+'?v='+entry.version};
+ const base=PLAYER_AVATARS.get(key);
+ return {cls:base?'player-av pa-'+base:'',url:''};
+}
 function playerAvatar(name,extra=''){
-  const key=PLAYER_AVATARS.get(String(name??'').normalize('NFKC').trim().toLowerCase().replace(/\s+/g,' '));
-  return key?`<span class="player-av pa-${key}${extra?' '+extra:''}" aria-hidden="true"></span>`:'';
+ const key=avatarName(name),info=avatarInfo(key);
+ return '<span class="pa-slot '+info.cls+(info.cls&&extra?' '+extra:'')+'" data-pa-name="'+avatarEscape(key)+'" data-pa-extra="'+avatarEscape(extra)+'"'+(info.url?' style="background-image:url(&quot;'+avatarEscape(info.url)+'&quot;)"':'')+' aria-hidden="true"></span>';
 }
 function playerPortraitList(names){return names.map(n=>playerAvatar(n)+n).join('، ');}
+function syncAvatarNodes(){
+ document.querySelectorAll('.pa-slot[data-pa-name]').forEach(el=>{
+  const info=avatarInfo(el.dataset.paName),extra=el.dataset.paExtra||'';
+  const cls='pa-slot '+info.cls+(info.cls&&extra?' '+extra:'');
+  if(el.className!==cls)el.className=cls;
+  const url=info.url?'url("'+info.url+'")':'';
+  if(el.style.backgroundImage!==url)el.style.backgroundImage=url;
+ });
+}
+function applyAvatarRegistry(entries){
+ if(!Array.isArray(entries)||entries.length>80)return false;
+ const next=new Map();
+ for(const e of entries){
+  if(!e||typeof e.name!=='string'||!avatarValidName(e.name)||e.name!==avatarName(e.name))continue;
+  if(e.deleted===true)next.set(e.name,{deleted:true});
+  else if(typeof e.version==='string'&&/^[0-9a-f-]{36}$/i.test(e.version))next.set(e.name,{version:e.version,deleted:false});
+ }
+ avatarRegistry=next;avatarLastRead=Date.now();syncAvatarNodes();
+ if($('avatarAdmin')&&!$('avatarAdmin').hidden)renderAvatarList();
+ return true;
+}
+async function avatarRequest(method='GET',body=null,key=''){
+ const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),8000);
+ try{
+  const res=await fetch(AVATAR_API,{method,cache:'no-store',signal:ctl.signal,...(body?{headers:{'Content-Type':'application/json','X-Avatar-Key':key},body:JSON.stringify(body)}:{})});
+  let data=null;try{data=await res.json();}catch{}
+  return {status:res.status,data};
+ }catch{return {status:0,data:null};}finally{clearTimeout(tm);}
+}
+function refreshAvatars(force=false){
+ if(avatarRefreshTask)return avatarRefreshTask;
+ if(!force&&Date.now()-avatarLastRead<45000)return Promise.resolve(true);
+ avatarRefreshTask=(async()=>{const r=await avatarRequest();return r.status===200&&applyAvatarRegistry(r.data?.entries);})().finally(()=>{avatarRefreshTask=null;});
+ return avatarRefreshTask;
+}
+function avatarStatus(message){const el=$('avStatus');if(el)el.textContent=message;}
+function avatarCanManage(){return !!authUser()&&!playerCode;}
+function openAvatarAdmin(){
+ if(!avatarCanManage())return;
+ const panel=$('avatarAdmin');avatarDraft='';avatarFileSeq++;
+ panel.innerHTML='<section class="card av-dialog" role="dialog" aria-modal="true" aria-labelledby="avTitle"><div class="av-header"><h2 id="avTitle">🖼️ إدارة الأفتارات</h2><button class="av-close" onclick="closeAvatarAdmin()" aria-label="إغلاق">×</button></div><p class="hint">اكتب اسم اللاعب أو عدة أسماء مفصولة بفاصلة. الصور تظهر في اللعبتين، وهي متاحة لزوار الموقع.</p><label for="avNames">اسم اللاعب</label><input class="av-field" id="avNames" maxlength="180" placeholder="مثال: Luci, Maria" autocomplete="off"><div class="av-preview"><img id="avPreview" hidden alt="معاينة الأفتار"><label style="flex:1"><span class="hint">اختيار صورة من الجهاز</span><input class="av-field" id="avFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif" onchange="prepareAvatarImage(this)"></label></div><label for="avKey">رمز إدارة الأفتارات</label><input class="av-field" id="avKey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="رمز الإدارة الخاص"><p class="hint">يُطلب مرة واحدة في الجلسة الحالية.</p><div class="av-status" id="avStatus" role="status"></div><button class="go" id="avSave" onclick="saveAvatarAdmin()">حفظ الأفتار</button><div class="av-list" id="avList"></div></section>';
+ panel.hidden=false;
+ if(avatarAdminKey)$('avKey').value=avatarAdminKey;
+ renderAvatarList();
+ refreshAvatars(true).then(ok=>{if(!ok&&!panel.hidden)avatarStatus('تعذّر تحميل الأفتارات من السيرفر — حاول مرة ثانية');});
+}
+function closeAvatarAdmin(){if(avatarBusy)return;avatarFileSeq++;avatarDraft='';$('avatarAdmin').hidden=true;$('avatarAdmin').innerHTML='';}
+function renderAvatarList(){
+ const list=$('avList');if(!list)return;
+ const names=[...new Set([...PLAYER_AVATARS.keys(),...avatarRegistry.keys()])].sort((a,b)=>a.localeCompare(b));
+ list.replaceChildren();
+ for(const n of names){
+  const row=document.createElement('div');row.className='av-row';
+  const person=document.createElement('div');person.className='av-person';person.innerHTML=playerAvatar(n);
+  const label=document.createElement('span');label.textContent=n+(avatarRegistry.get(n)?.deleted?' (مخفي)':'');person.appendChild(label);row.appendChild(person);
+  const tools=document.createElement('div');tools.className='av-tools';
+  const addButton=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;tools.appendChild(b);};
+  if(!avatarRegistry.get(n)?.deleted){
+   addButton('تعديل',()=>{if(avatarBusy)return;$('avNames').value=n;$('avFile').click();});
+   addButton('حذف',()=>{if(confirm('حذف أفتار '+n+' من اللعبتين؟'))writeAvatarAdmin(PLAYER_AVATARS.has(n)?'delete':'restore',[n]);});
+  }
+  if(avatarRegistry.has(n)&&PLAYER_AVATARS.has(n))addButton('استرجاع الأصل',()=>writeAvatarAdmin('restore',[n]));
+  row.appendChild(tools);list.appendChild(row);
+ }
+}
+async function prepareAvatarImage(input){
+ const seq=++avatarFileSeq;avatarDraft='';const preview=$('avPreview');
+ if(preview){preview.hidden=true;preview.removeAttribute('src');}
+ const file=input.files?.[0];if(!file)return;
+ if(file.size>15*1024*1024){avatarStatus('اختر صورة أقل من 15 ميغابايت');return;}
+ avatarStatus('جارٍ تجهيز الصورة…');const url=URL.createObjectURL(file);
+ try{
+  const img=new Image();await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=url;});
+  if(seq!==avatarFileSeq)return;
+  const scale=Math.min(1,192/Math.max(img.naturalWidth,img.naturalHeight));
+  if(!Number.isFinite(scale)||scale<=0)throw Error('image');
+  const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));
+  const ctx=canvas.getContext('2d');ctx.fillStyle='#1d1730';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
+  let data='';for(const q of [.9,.8,.65,.5]){data=canvas.toDataURL('image/jpeg',q);if(data.split(',')[1]?.length<=40000)break;}
+  if(!data.startsWith('data:image/jpeg;base64,')||data.split(',')[1].length>40000)throw Error('image');
+  avatarDraft=data.split(',')[1];if(preview){preview.src=data;preview.hidden=false;}
+  avatarStatus('الصورة جاهزة — اضغط حفظ.');
+ }catch{if(seq===avatarFileSeq)avatarStatus('تعذّر قراءة الصورة — جرّب JPG أو PNG');}
+ finally{URL.revokeObjectURL(url);}
+}
+function saveAvatarAdmin(){
+ const names=[...new Set(($('avNames')?.value||'').split(/[,،\n]/).map(avatarName).filter(Boolean))];
+ if(!names.length||names.length>8||names.some(n=>!avatarValidName(n))){avatarStatus('اكتب من اسم واحد إلى 8 أسماء، بحد أقصى 20 حرفاً لكل اسم');return;}
+ if(!avatarDraft){avatarStatus('اختر صورة أولاً');return;}
+ return writeAvatarAdmin('save',names,avatarDraft);
+}
+async function writeAvatarAdmin(action,names,jpeg){
+ if(!avatarCanManage()||avatarBusy)return;
+ const key=($('avKey')?.value||avatarAdminKey).trim();
+ if(!key){avatarStatus('أدخل رمز إدارة الأفتارات');return;}
+ avatarBusy=true;const btn=$('avSave');if(btn)btn.disabled=true;avatarStatus('جارٍ الحفظ…');
+ try{
+  // Let any preceding refresh finish so an older list cannot overwrite a saved change.
+  if(avatarRefreshTask)await avatarRefreshTask;
+  const r=await avatarRequest('PUT',{action,names,...(jpeg?{jpeg}:{})},key);
+  if(r.status!==200||!applyAvatarRegistry(r.data?.entries)){
+   if(r.status===401){avatarAdminKey='';avatarStatus('رمز الإدارة غير صحيح');}
+   else avatarStatus(r.status===409?'وصلت الحد الأقصى للأفتارات المخصصة (80)':'تعذّر الحفظ — لم يتغير الأفتار، جرّب مرة ثانية');
+   return;
+  }
+  avatarAdminKey=key;
+  if(action==='save'){$('avNames').value='';$('avFile').value='';avatarDraft='';avatarFileSeq++;$('avPreview').hidden=true;$('avPreview').removeAttribute('src');}
+  avatarStatus(action==='save'?'تم حفظ الأفتار ✓':action==='delete'?'تم حذف الأفتار ✓':'تم تحديث الأفتار ✓');toast('تم تحديث الأفتارات ✓');
+ }finally{avatarBusy=false;if(btn)btn.disabled=false;}
+}
 
 /* ============ HOST ============ */
 let H={players:[],game:'imp',wcat:'mix',wc:{},wv:0,wDone:{},wScores:{},wLast:null,wAuto:true,catKey:"random",impCount:1,tellCat:true,impCanGuess:false,impHint:false,impHintWord:"",blindImp:false,gameOver:false,cat:"",word:"",imps:[],pins:{},scores:{},votes:{},impGuesses:{},voteRound:0,scoredRound:-1,votingOpen:false,voteDeadline:0,voteSeconds:30,v:0,ts:0};
@@ -1499,9 +1646,9 @@ let _loginCb=null,_fails=0,_lockUntil=0,_justIn=false;
 function authBar(){
   const u=authUser();if(!u) return '';
   const pop=_justIn?' pop':'';_justIn=false;
-  return `<div class="authbar"><div class="achip${pop}"><img src="${hostAvatar(u)}" alt=""><div><b>${u}</b><small>Host</small></div></div><button class="alogout" onclick="doLogout()">خروج ⎋</button></div>`;
+  return `<div class="authbar"><div class="achip${pop}"><img src="${hostAvatar(u)}" alt=""><div><b>${u}</b><small>Host</small></div></div><div class="auth-actions"><button class="alogout av-admin" onclick="openAvatarAdmin()">🖼️ الأفتارات</button><button class="alogout" onclick="doLogout()">خروج ⎋</button></div></div>`;
 }
-function doLogout(){authClear();location.reload();}
+function doLogout(){avatarAdminKey='';authClear();location.reload();}
 function gate(cb){if(authUser()){cb();return;}renderLogin(cb);}
 function renderLogin(cb){
   _loginCb=cb;
@@ -1564,6 +1711,9 @@ async function doLogin(){
 document.addEventListener&&document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(playerCode)refresh(false);else if(roomCode&&hostReady)pullFrom(roomCode).then(sv=>{hostApply(sv);if(H.votingOpen&&H.scoredRound!==H.voteRound&&Date.now()>=H.voteDeadline)hostFinalize();});});
 // Remove referral tracking from the address without reloading or changing the room.
 try{const clean=new URL(location.href);let changed=false;for(const k of [...clean.searchParams.keys()]){if(/^utm_/i.test(k)){clean.searchParams.delete(k);changed=true;}}if(changed)history.replaceState(history.state,'',clean.pathname+clean.search+clean.hash);}catch(e){}
+// Portrait refresh is independent of game synchronization and never blocks login or room creation.
+refreshAvatars(true);setInterval(()=>{if(!document.hidden&&!avatarBusy)refreshAvatars();},45000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!avatarBusy)refreshAvatars(true);});
 const hRoom=location.hash.match(/^#room=(c[a-f0-9]{32}|[a-z0-9]{6}|[a-f0-9]{32})$/i);
 const hHost=location.hash.match(/^#host=(c[a-f0-9]{32}|[a-z0-9]{6}|[a-f0-9]{32})$/i);
 if(!hRoom&&!hHost&&/^#(?:room|host)=/.test(location.hash)){ $('hostView').style.display='none';$('roleView').style.display='flex';$('roleView').innerHTML='<div class="badlink">هذا الرابط غير صالح. اطلب رابطاً جديداً من الهوست.</div>'; }
