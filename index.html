@@ -843,24 +843,20 @@ function renderHostWho(){
   const chips=[{k:'mix',name:'مختلط 🎲'}].concat(CAT_KEYS.map(k=>({k,name:CATS[k].name})))
     .map(o=>`<button class="chip ${o.k===H.wcat?'active':''}" onclick="setWCat('${o.k}')">${o.name}</button>`).join('');
   const rows=H.players.map(p=>{
-    const c=(H.wc||{})[p],d=(H.wDone||{})[p];
+    const d=(H.wDone||{})[p],ready=!!(H.wc||{})[p];
     return `<div class="wrow${d?' done':''}"><div class="wr-name">${p}</div>
-      <div class="wr-card">${whoMe===p?'<span class="wr-mask">🙈 مخفية عنك</span>':(c?`<b dir="auto">${c.w}</b><small>${c.c}</small>`:'—')}</div>
-      <button class="wr-btn" ${d?'disabled':''} onclick="whoPoint('${esc(p)}')">${d?'✓ عرفها':'✅ +1'}</button></div>`;}).join('');
-  const meChips=H.players.map(p=>`<button class="chip ${whoMe===p?'active':''}" onclick="whoMe=(whoMe==='${esc(p)}'?null:'${esc(p)}');renderHost()">${p}</button>`).join('');
+      <div class="wr-card"><span class="wr-mask">🔒 الكلمة مخفية</span></div>
+      <button class="wr-btn" ${d||!ready?'disabled':''} onclick="whoPoint('${esc(p)}')">${d?'✓ عرفها':'✅ +1'}</button></div>`;}).join('');
   const live=created?`
     <div class="card">
       <p class="label"><span class="dot"></span> الجولة الحالية</p>
-      ${H.wLast?`<div class="wlast" style="width:auto">آخر جولة: 🎉 <b>${H.wLast.n}</b> عرف <b>${H.wLast.w}</b></div>`:''}
+      ${H.wLast?`<div class="wlast" style="width:auto">🎉 <b>${H.wLast.n}</b> حصل على نقطة</div>`:'' }
+      <p class="hint" style="margin-bottom:12px">جميع الكلمات مخفية عن لوحة الهوست. إذا كنت تلعب معهم، افتح رابط الغرفة واختر اسمك.</p>
       <div>${rows}</div>
       <button class="go" style="margin-top:14px" onclick="whoNext()">⏭️ الجولة التالية</button>
       <p class="hint" style="margin-top:10px">اضغط ✅ جنب اللي عرف كلمته — تنحسب له نقطة ${H.wAuto?'وتبدأ جولة جديدة تلقائياً':''}.</p>
     </div>
-    <div class="card">
-      <p class="label"><span class="dot"></span> هل تلعب معاهم؟</p>
-      <p class="hint" style="margin-bottom:8px">اختر اسمك عشان تنخفي كلمتك عن هالصفحة (وشوف باقي الكلمات من رابط اللاعب).</p>
-      <div class="chips">${meChips}</div>
-    </div>
+
     <div class="card">
       <p class="label"><span class="dot"></span> لوحة النقاط</p>
       ${renderLB(H.wScores||{},H.players,true,'addWScore')}
