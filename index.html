@@ -367,7 +367,7 @@ function rndInt(n){return Math.floor(Math.random()*n);}
 function rndCode(){return Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,"0")).join("");}
 function shuffle(arr){const a=[...arr];for(let i=a.length-1;i>0;i--){const j=rndInt(i+1);[a[i],a[j]]=[a[j],a[i]];}return a;}
 let toastT;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2200);}
-function shareLink(code){return location.href.split('#')[0]+'#room='+code;}
+function shareLink(code){return location.origin+location.pathname+'#room='+code;}
 
 /* ============ HOST ============ */
 let H={players:[],game:'imp',wcat:'mix',wc:{},wv:0,wDone:{},wScores:{},wLast:null,wAuto:true,catKey:"random",impCount:1,tellCat:true,impCanGuess:false,impHint:false,impHintWord:"",blindImp:false,gameOver:false,cat:"",word:"",imps:[],pins:{},scores:{},votes:{},impGuesses:{},voteRound:0,scoredRound:-1,votingOpen:false,voteDeadline:0,voteSeconds:30,v:0,ts:0};
@@ -1341,6 +1341,8 @@ async function doLogin(){
 }
 
 document.addEventListener&&document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(playerCode)refresh(false);else if(roomCode&&hostReady)pullFrom(roomCode).then(sv=>{hostApply(sv);if(H.votingOpen&&H.scoredRound!==H.voteRound&&Date.now()>=H.voteDeadline)hostFinalize();});});
+// Remove referral tracking from the address without reloading or changing the room.
+try{const clean=new URL(location.href);let changed=false;for(const k of [...clean.searchParams.keys()]){if(/^utm_/i.test(k)){clean.searchParams.delete(k);changed=true;}}if(changed)history.replaceState(history.state,'',clean.pathname+clean.search+clean.hash);}catch(e){}
 const hRoom=location.hash.match(/^#room=([a-f0-9]{32})$/);
 const hHost=location.hash.match(/^#host=([a-f0-9]{32})$/);
 if(!hRoom&&!hHost&&/^#(?:room|host)=/.test(location.hash)){ $('hostView').style.display='none';$('roleView').style.display='flex';$('roleView').innerHTML='<div class="badlink">هذا الرابط قديم أو غير صالح. اطلب رابطاً جديداً من الهوست.<br><br><a href="'+location.href.split('#')[0]+'">الصفحة الرئيسية</a></div>'; }
