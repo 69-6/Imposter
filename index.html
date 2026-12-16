@@ -211,6 +211,56 @@
   .wcard.me{border:1px dashed var(--violet);background:rgba(139,92,246,.07)}
   .wcard.won{border-color:var(--gold);background:rgba(250,204,21,.08)}
   .wlast{width:min(440px,94vw);margin:0 0 10px;background:rgba(250,204,21,.1);border:1px solid rgba(250,204,21,.35);border-radius:14px;padding:11px;font-size:14px;color:var(--gold)}
+
+  /* ===== login / host account ===== */
+  .login-wrap{min-height:92vh;display:flex;align-items:center;justify-content:center;padding:18px 0}
+  .login-card{position:relative;width:min(390px,100%);padding:74px 24px 24px;margin-top:56px;border-radius:28px;text-align:center;
+    background:linear-gradient(180deg,rgba(37,29,61,.92),rgba(14,11,22,.96));border:1px solid var(--line);
+    box-shadow:0 40px 80px -40px rgba(0,0,0,.95),0 0 0 1px rgba(139,92,246,.08) inset;backdrop-filter:blur(8px);animation:lgIn .7s cubic-bezier(.2,.8,.2,1) both}
+  @keyframes lgIn{from{opacity:0;transform:translateY(26px) scale(.97)}to{opacity:1;transform:none}}
+  .login-card.out{animation:lgOut .55s ease forwards}
+  @keyframes lgOut{to{opacity:0;transform:translateY(-18px) scale(.96)}}
+  .av-ring{position:absolute;left:50%;top:-56px;width:116px;height:116px;margin-left:-58px;border-radius:50%;animation:floaty 3.4s ease-in-out infinite;transition:transform .5s cubic-bezier(.2,.9,.3,1.4)}
+  @keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+  .av-ring::before{content:"";position:absolute;inset:-5px;border-radius:50%;background:conic-gradient(from 0deg,var(--violet),var(--magenta),#38bdf8,var(--violet));animation:spin 4.5s linear infinite;filter:blur(.3px)}
+  .av-ring::after{content:"";position:absolute;inset:-14px;border-radius:50%;background:radial-gradient(circle,rgba(139,92,246,.45),transparent 65%);z-index:-1;animation:glowp 2.8s ease-in-out infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @keyframes glowp{0%,100%{opacity:.55;transform:scale(.95)}50%{opacity:1;transform:scale(1.08)}}
+  .av-ring .av{position:absolute;inset:0;border-radius:50%;overflow:hidden;border:4px solid var(--bg);background:var(--bg2)}
+  .av-ring .av img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .5s}
+  .av-ring.peek{transform:rotate(-6deg) scale(1.04)}
+  .av-ring.peek .av img{transform:scale(1.12)}
+  .av-ring.bad{animation:shakeX .55s ease}
+  .av-ring.bad::before{background:conic-gradient(var(--red),#fb7185,var(--red))}
+  @keyframes shakeX{0%,100%{transform:translateX(0)}20%{transform:translateX(-12px) rotate(-6deg)}40%{transform:translateX(11px) rotate(5deg)}60%{transform:translateX(-8px)}80%{transform:translateX(6px)}}
+  .av-ring.ok{animation:none;transform:scale(1.22) translateY(8px)}
+  .av-ring.ok::before{background:conic-gradient(#34d399,#a7f3d0,#34d399);animation-duration:1s}
+  .login-title{font-family:"Cairo";font-weight:900;font-size:26px;margin:14px 0 2px;background:linear-gradient(120deg,#fff,var(--violet-soft) 55%,var(--magenta));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .login-sub{color:var(--muted);font-size:13.5px;margin:0 0 20px}
+  .lg-field{position:relative;margin-bottom:12px;text-align:right}
+  .lg-field input{width:100%;background:var(--surface2);border:1px solid var(--line);border-radius:15px;padding:15px 46px 15px 46px;color:var(--text);font-family:inherit;font-size:16px;outline:none;transition:.2s;direction:ltr;text-align:center}
+  .lg-field input::placeholder{direction:rtl;color:var(--muted)}
+  .lg-field input:focus{border-color:var(--violet);box-shadow:0 0 0 4px rgba(139,92,246,.18)}
+  .lg-ico{position:absolute;right:15px;top:50%;transform:translateY(-50%);font-size:17px;opacity:.75;pointer-events:none}
+  .lg-eye{position:absolute;left:8px;top:50%;transform:translateY(-50%);width:38px;height:38px;border:none;background:transparent;font-size:17px;cursor:pointer;color:var(--muted)}
+  .lg-row{display:flex;align-items:center;justify-content:space-between;margin:4px 2px 16px;color:var(--muted);font-size:13.5px}
+  .lg-err{min-height:20px;color:#ffb3c0;font-size:13px;margin:-2px 0 10px;font-weight:600}
+  .lg-btn{position:relative;overflow:hidden;width:100%;border:none;border-radius:16px;padding:16px;font-family:"Cairo";font-weight:800;font-size:17px;color:#fff;cursor:pointer;background:linear-gradient(120deg,var(--violet),var(--magenta));box-shadow:0 16px 34px -14px var(--violet);transition:.15s}
+  .lg-btn:active{transform:translateY(2px)}
+  .lg-btn:disabled{opacity:.7}
+  .lg-btn.load::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 20%,rgba(255,255,255,.35) 50%,transparent 80%);animation:shine 1s linear infinite}
+  @keyframes shine{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+  .lg-foot{margin-top:16px;color:var(--muted);font-size:11.5px;opacity:.8}
+  .burst{position:absolute;left:50%;top:0;font-size:20px;pointer-events:none;animation:burst 1.1s cubic-bezier(.1,.7,.3,1) forwards}
+  @keyframes burst{from{transform:translate(-50%,0) scale(.4);opacity:1}to{transform:translate(calc(-50% + var(--bx)),var(--by)) scale(1.1) rotate(var(--br));opacity:0}}
+  .authbar{display:flex;align-items:center;justify-content:space-between;margin:2px 0 6px}
+  .achip{display:flex;align-items:center;gap:9px;background:var(--surface2);border:1px solid var(--line);border-radius:999px;padding:5px 14px 5px 6px}
+  .achip.pop{animation:chipPop .8s cubic-bezier(.2,.9,.3,1.3) both}
+  @keyframes chipPop{from{transform:scale(.3) translateY(60px);opacity:0}to{transform:none;opacity:1}}
+  .achip img{width:36px;height:36px;border-radius:50%;object-fit:cover;border:2px solid var(--violet);box-shadow:0 0 14px rgba(139,92,246,.55)}
+  .achip b{display:block;font-size:14px;line-height:1.1}
+  .achip small{color:var(--muted);font-size:10.5px}
+  .alogout{border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:12px;padding:9px 13px;font-family:inherit;font-weight:700;font-size:13px;cursor:pointer}
   @media (prefers-reduced-motion: reduce){.particles,.seal .glow{display:none}*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -535,6 +585,7 @@ function renderHost(){
     </div>` : "";
 
   $('hostView').innerHTML=`
+    ${authBar()}
     <div class="brand">
       <span class="mark" dir="ltr">ethical</span>
       <h1>الامبوستر</h1>
@@ -732,6 +783,7 @@ function renderHostWho(){
       <button class="go sec" style="margin-top:10px" onclick="cp('${shareLink(roomCode)}')">📋 نسخ الرابط فقط</button>
     </div>`:'';
   $('hostView').innerHTML=`
+    ${authBar()}
     <div class="brand"><span class="mark" dir="ltr">ethical</span><h1>من أنا؟</h1></div>
     ${gameSwitch()}
     ${live}
@@ -1244,12 +1296,110 @@ function flashSeal(){const s=$('seal');if(s){s.classList.remove('flash');void s.
 /* ============ particles + routing ============ */
 (function(){const p=$('particles');for(let i=0;i<14;i++){const s=document.createElement('span');s.style.left=Math.random()*100+'%';s.style.animationDuration=(8+Math.random()*10)+'s';s.style.animationDelay=(-Math.random()*12)+'s';s.style.opacity=(.15+Math.random()*.35);p.appendChild(s);}})();
 
+
+/* ═══════════ AUTH — host page only (players open #room=… and never see this) ═══════════
+   NOTE: this is a front-end gate on a static site: it keeps players/curious people out of the host page,
+   but it is not server-side security (anyone determined can read the page code). */
+const MILO_IMG='data:image/jpeg;base64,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';
+const AUTH_USERS={'37a0cb135f6a4dd23372ab2e7d86f49b8b2012ae4089f1571baf4ba6302a8217':'kim','6f28db5e19edca4fb64d88a8446fb362cab189da0c94c7e31ac468e76812470d':'milo'};
+function sha256hex(str){
+  const rr=(v,a)=>(v>>>a)|(v<<(32-a));
+  const K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+  let h=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+  const u=unescape(encodeURIComponent(str)),b=[];
+  for(let i=0;i<u.length;i++) b.push(u.charCodeAt(i));
+  const bits=b.length*8; b.push(0x80); while(b.length%64!==56) b.push(0);
+  const hi=Math.floor(bits/4294967296),lo=bits>>>0;
+  [hi,lo].forEach(x=>{b.push((x>>>24)&255,(x>>>16)&255,(x>>>8)&255,x&255);});
+  for(let o=0;o<b.length;o+=64){
+    const w=new Array(64);
+    for(let i=0;i<16;i++) w[i]=(b[o+4*i]<<24)|(b[o+4*i+1]<<16)|(b[o+4*i+2]<<8)|b[o+4*i+3];
+    for(let i=16;i<64;i++){const s0=rr(w[i-15],7)^rr(w[i-15],18)^(w[i-15]>>>3),s1=rr(w[i-2],17)^rr(w[i-2],19)^(w[i-2]>>>10);w[i]=(w[i-16]+s0+w[i-7]+s1)|0;}
+    let [a,bb,c,d,e,f,g,hh]=h;
+    for(let i=0;i<64;i++){
+      const S1=rr(e,6)^rr(e,11)^rr(e,25),ch=(e&f)^(~e&g),t1=(hh+S1+ch+K[i]+w[i])|0;
+      const S0=rr(a,2)^rr(a,13)^rr(a,22),mj=(a&bb)^(a&c)^(bb&c),t2=(S0+mj)|0;
+      hh=g;g=f;f=e;e=(d+t1)|0;d=c;c=bb;bb=a;a=(t1+t2)|0;
+    }
+    h=[(h[0]+a)|0,(h[1]+bb)|0,(h[2]+c)|0,(h[3]+d)|0,(h[4]+e)|0,(h[5]+f)|0,(h[6]+g)|0,(h[7]+hh)|0];
+  }
+  return h.map(x=>('00000000'+(x>>>0).toString(16)).slice(-8)).join('');
+}
+const digitsEN=s=>(''+s).replace(/[\u0660-\u0669]/g,d=>d.charCodeAt(0)-0x0660).replace(/[\u06F0-\u06F9]/g,d=>d.charCodeAt(0)-0x06F0);
+function authGet(){try{return localStorage.getItem('eth_auth')||sessionStorage.getItem('eth_auth');}catch(e){return null;}}
+function authSet(t,keep){try{(keep?localStorage:sessionStorage).setItem('eth_auth',t);}catch(e){}}
+function authClear(){try{localStorage.removeItem('eth_auth');}catch(e){}try{sessionStorage.removeItem('eth_auth');}catch(e){}}
+function authUser(){return AUTH_USERS[authGet()]||null;}
+let _loginCb=null,_fails=0,_lockUntil=0,_justIn=false;
+function authBar(){
+  const u=authUser();if(!u) return '';
+  const pop=_justIn?' pop':'';_justIn=false;
+  return `<div class="authbar"><div class="achip${pop}"><img src="${MILO_IMG}" alt=""><div><b>${u}</b><small>هوست</small></div></div><button class="alogout" onclick="doLogout()">خروج ⎋</button></div>`;
+}
+function doLogout(){authClear();location.reload();}
+function gate(cb){if(authUser()){cb();return;}renderLogin(cb);}
+function renderLogin(cb){
+  _loginCb=cb;
+  $('hostView').innerHTML=`<div class="login-wrap"><div class="login-card" id="lgCard">
+      <div class="av-ring" id="avRing"><div class="av"><img src="${MILO_IMG}" alt="milo"></div></div>
+      <span class="mark" dir="ltr">ethical</span>
+      <h2 class="login-title">لوحة الهوست</h2>
+      <p class="login-sub">سجّل دخولك عشان تتحكم باللعبة</p>
+      <div class="lg-field"><span class="lg-ico">👤</span><input id="lgUser" placeholder="اسم المستخدم" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" onfocus="avPeek(1)" onblur="avPeek(0)" onkeydown="if(event.key==='Enter')$('lgPass').focus()"></div>
+      <div class="lg-field"><span class="lg-ico">🔒</span><input id="lgPass" type="password" placeholder="كلمة المرور" autocomplete="current-password" onfocus="avPeek(1)" onblur="avPeek(0)" onkeydown="if(event.key==='Enter')doLogin()"><button class="lg-eye" type="button" onclick="togglePass()" id="lgEye">👁️</button></div>
+      <div class="lg-row"><span>تذكّرني على هذا الجهاز</span><div class="switch on" id="lgRem" onclick="this.classList.toggle('on')"><i></i></div></div>
+      <div class="lg-err" id="lgErr"></div>
+      <button class="lg-btn" id="lgBtn" onclick="doLogin()">تسجيل الدخول</button>
+      <div class="lg-foot">دخول المضيف فقط · اللاعبين يدخلون من رابط الغرفة</div>
+    </div></div>`;
+  setTimeout(()=>{const u=$('lgUser');if(u&&u.focus)u.focus();},350);
+}
+function avPeek(on){const r=$('avRing');if(r&&r.classList){r.classList.toggle('peek',!!on);}}
+function togglePass(){const p=$('lgPass');if(!p)return;const show=p.type==='password';p.type=show?'text':'password';$('lgEye').textContent=show?'🙈':'👁️';}
+function burst(){
+  const card=$('lgCard');if(!card||!card.appendChild)return;
+  const em=['🐾','✨','💜','⭐','🐾','✨','💫','🐱'];
+  for(let i=0;i<14;i++){
+    const s=document.createElement('span');s.className='burst';s.textContent=em[i%em.length];
+    s.style.setProperty('--bx',(Math.random()*300-150).toFixed(0)+'px');
+    s.style.setProperty('--by',(-60-Math.random()*150).toFixed(0)+'px');
+    s.style.setProperty('--br',(Math.random()*360-180).toFixed(0)+'deg');
+    s.style.animationDelay=(Math.random()*.25).toFixed(2)+'s';
+    card.appendChild(s);
+  }
+}
+async function doLogin(){
+  const err=$('lgErr'),btn=$('lgBtn'),ring=$('avRing');
+  const now=Date.now();
+  if(now<_lockUntil){err.textContent='محاولات كثيرة — انتظر '+Math.ceil((_lockUntil-now)/1000)+' ثانية';return;}
+  const u=($('lgUser').value||'').trim().toLowerCase(),p=digitsEN($('lgPass').value||'');
+  if(!u||!p){err.textContent='اكتب اسم المستخدم وكلمة المرور';return;}
+  btn.disabled=true;btn.classList.add('load');err.textContent='';
+  await sleep(550);                                   // short deliberate pause: feels real and slows guessing
+  const tok=sha256hex('ethical|'+u+':'+p);
+  btn.classList.remove('load');
+  if(AUTH_USERS[tok]===u){
+    authSet(tok,$('lgRem').classList.contains('on'));
+    ring.classList.add('ok');btn.textContent='✓ أهلاً '+u;btn.style.background='linear-gradient(120deg,#10b981,#34d399)';
+    burst();_justIn=true;
+    await sleep(1250);
+    $('lgCard').classList.add('out');
+    await sleep(520);
+    const cb=_loginCb;_loginCb=null;cb&&cb();
+    return;
+  }
+  _fails++;ring.classList.remove('bad');void ring.offsetWidth;ring.classList.add('bad');
+  setTimeout(()=>ring.classList.remove('bad'),700);
+  if(_fails>=5){_lockUntil=Date.now()+30000;_fails=0;err.textContent='٥ محاولات خاطئة — مقفل ٣٠ ثانية';}
+  else err.textContent='اسم المستخدم أو كلمة المرور غير صحيحة';
+  btn.disabled=false;$('lgPass').value='';
+}
+
 document.addEventListener&&document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(playerCode)refresh(false);else if(roomCode&&hostReady)pullFrom(roomCode).then(sv=>{hostApply(sv);if(H.votingOpen&&H.scoredRound!==H.voteRound&&Date.now()>=H.voteDeadline)hostFinalize();});});
 const hRoom=location.hash.match(/room=([a-z0-9]+)/i);
 const hHost=location.hash.match(/host=([a-z0-9]+)/i);
-if(hRoom){ playerInit(hRoom[1]); }
-else if(hHost){ resumeHost(hHost[1]); }
-else { renderHost(); }
+if(hRoom){ playerInit(hRoom[1]); }                                   // players: no login
+else gate(()=>{ if(hHost) resumeHost(hHost[1]); else renderHost(); });   // host: login first
 </script>
 </body>
 </html>
