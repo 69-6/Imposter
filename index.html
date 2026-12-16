@@ -12,7 +12,7 @@
   :root{
     --bg:#14101f; --bg2:#0e0b16; --surface:#1d1730; --surface2:#251d3d;
     --line:#332a4d; --violet:#8b5cf6; --violet-soft:#a78bfa; --magenta:#d946ef;
-    --red:#f43f5e; --text:#ece8f5; --muted:#9a8fb8; --ok:#34d399;
+    --red:#f43f5e; --gold:#facc15; --text:#ece8f5; --muted:#9a8fb8; --ok:#34d399;
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;padding:0}
@@ -166,10 +166,13 @@
   .score-ctrl span{font-family:"Space Grotesk";font-weight:700;font-size:16px;min-width:28px;text-align:center}
   
   /* ── end game ── */
-  .eg-stage{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:30px 18px 50px;text-align:center;position:relative;overflow:hidden;background:radial-gradient(120% 120% at 50% 0%,rgba(139,92,246,.2),transparent 60%),var(--bg)}
-  .eg-bg{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 30%,rgba(217,70,239,.08),transparent 60%);animation:egpulse 4s ease-in-out infinite}
+  .eg-stage{min-height:100vh;min-height:100dvh;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:30px 18px 50px;text-align:center;position:relative;background:transparent;isolation:isolate}
+  #hostView:has(.eg-stage),#roleView:has(.eg-stage){padding:0;max-width:none;width:100%;}
+  .eg-actions{position:relative;z-index:2;display:flex;flex-direction:column;gap:10px;width:min(280px,100%);margin:24px auto 0}
+  .eg-actions .go{width:100%}
+  .eg-bg{position:fixed;inset:0;pointer-events:none;z-index:-1;background:radial-gradient(ellipse at 50% 30%,rgba(217,70,239,.08),transparent 65%);animation:egpulse 4s ease-in-out infinite}
   @keyframes egpulse{0%,100%{opacity:.5}50%{opacity:1}}
-  .eg-stars{position:absolute;inset:0;pointer-events:none}
+  .eg-stars{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
   .eg-stars span{position:absolute;width:3px;height:3px;border-radius:50%;background:#fff;animation:twinkle var(--d,3s) var(--dl,0s) ease-in-out infinite}
   @keyframes twinkle{0%,100%{opacity:.15;transform:scale(.8)}50%{opacity:1;transform:scale(1.3)}}
   .eg-title{font-family:"Cairo";font-weight:900;font-size:clamp(36px,12vw,54px);background:linear-gradient(120deg,#fff,var(--violet-soft) 50%,var(--magenta));-webkit-background-clip:text;background-clip:text;color:transparent;position:relative;z-index:1;margin-bottom:6px}
@@ -578,7 +581,7 @@ function startHostSync(){
   })();
 }
 async function hostFinalize(){
-  if(!roomCode) return;
+  if(!roomCode||H.gameOver) return;
   const sv=await pullFrom(roomCode);
   if(!sv||sv.v!==H.v) return;
   if(sv.scoredRound!==sv.voteRound && sv.votingOpen && Date.now()>=sv.voteDeadline){
@@ -588,6 +591,8 @@ async function hostFinalize(){
 }
 
 function renderHost(){
+  if(H.gameOver){if(_hostResultsDismissed)return renderFinishedHost();return renderEndGame($('hostView'),(H.game==='who'?H.wScores:H.scores)||{},H.players,true);}
+  _hostResultsDismissed=false;
   if(H.game==='who') return renderHostWho();
   const created=!!roomCode;
   let pills=H.players.map((n,i)=>`<span class="pill"><b>${i+1}</b>${n}${roomCode&&H.pins&&H.pins[n]?`<span class="x" title="إعادة الرمز" style="color:var(--violet-soft)" onclick="resetPin('${esc(n)}')">🔓</span>`:''}<span class="x" onclick="rmName(${i})">×</span></span>`).join("");
@@ -770,7 +775,7 @@ async function resumeHost(code){
     return;
   }
   H=Object.assign(H,s);fixLegacy();hostReady=true;renderHost();startHostSync();
-  if(H.votingOpen&&H.scoredRound!==H.voteRound){clearTimeout(_finT);_finT=setTimeout(hostFinalize,Math.max(600,H.voteDeadline-Date.now()+700));}
+  if(!H.gameOver&&H.votingOpen&&H.scoredRound!==H.voteRound){clearTimeout(_finT);_finT=setTimeout(hostFinalize,Math.max(600,H.voteDeadline-Date.now()+700));}
 }
 async function cp(t,label='تم نسخ الرابط ✓'){
  try{await navigator.clipboard.writeText(t);toast(label);return;}catch(e){}
@@ -948,10 +953,10 @@ async function endGame(){
   await hostRun(async()=>{
     const sv=await pullFrom(roomCode,H.rev||0);
     if(_pullErr&&!sv){toast('تعذّر الاتصال — حاول مرة ثانية');return;}
-    mergeServer(sv);H.gameOver=true;
+    mergeServer(sv);const wasOpen=H.votingOpen;H.gameOver=true;H.votingOpen=false;
     const ok=await hostCommit();
-    if(ok){renderEndGame($('hostView'),H.game==='who'?H.wScores:H.scores,H.players,true);toast('🏆 انتهت اللعبة!');}
-    else{H.gameOver=false;toast('تعذّر الحفظ — اضغط مرة ثانية');}
+    if(ok){clearTimeout(_finT);_hostResultsDismissed=false;renderHost();toast('🏆 انتهت اللعبة!');}
+    else{H.gameOver=false;H.votingOpen=wasOpen;toast('تعذّر الحفظ — اضغط مرة ثانية');}
   });
 }
 async function resetScores(){
@@ -971,7 +976,12 @@ function addScore(name,delta){
 const EG_COLORS=['var(--gold)','#c0c0c0','#cd7f32','var(--violet-soft)','var(--muted)'];
 const EG_MEDALS=['🥇','🥈','🥉','',''];
 const EG_LABELS=['الأول 🎉','الثاني','الثالث','',''];
+let _hostResultsDismissed=false,_restartBusy=false;
+const _endRenderKey=new WeakMap();
 function renderEndGame(container,scores,players,isHost){
+  const key=JSON.stringify([isHost,players,scores]);
+  if(_endRenderKey.get(container)===key&&container.querySelector('.eg-stage'))return;
+  _endRenderKey.set(container,key);
   const sorted=[...players].sort((a,b)=>(scores[b]||0)-(scores[a]||0));
   const cards=sorted.map((n,i)=>`
     <div class="eg-card eg-d${i}" style="--ec:${EG_COLORS[i]||'var(--muted)'}">
@@ -989,19 +999,56 @@ function renderEndGame(container,scores,players,isHost){
       <div class="eg-title">انتهت اللعبة</div>
       <div class="eg-sub">الفائز: <span style="color:var(--gold);font-weight:900">${winnerName}</span></div>
       <div class="eg-grid">${cards}</div>
-      ${isHost?`<button class="go sec" style="max-width:280px;margin:24px auto 0;display:block" onclick="newGameAfterEnd()">🔄 لعبة جديدة</button>`:''}
+      ${isHost?`<div class="eg-actions"><button class="go" onclick="newGameAfterEnd()">🔄 لعبة جديدة</button><button class="go sec" onclick="returnToHost()">↩︎ رجوع للهوست</button></div>`:''}
       <div class="eg-among"><span>🔴</span><span>🟡</span><span>🟢</span><span>🔵</span><span>🟣</span></div>
     </div>`;
 }
-async function newGameAfterEnd(){
-  await hostRun(async()=>{
-    const sv=await pullFrom(roomCode,H.rev||0);mergeServer(sv);
-    if(H.game==='who'){H.wScores={};whoDeal();await hostCommit();renderHost();return;}
-    Object.keys(H.scores||{}).concat(H.players).forEach(n=>{dirtyScores[n]=1;});
-    pendingDelta={};H.scores={};H.gameOver=false;
-    await hostCommit();renderHost();
-  });
+function returnToHost(){
+  _hostResultsDismissed=true;renderHost();window.scrollTo(0,0);
 }
+function renderFinishedHost(){
+  const points=(H.game==='who'?H.wScores:H.scores)||{};
+  $('hostView').innerHTML=`
+    ${authBar()}
+    <div class="brand"><span class="mark" dir="ltr">ethical</span><h1>${H.game==='who'?'من أنا؟':'الامبوستر'}</h1></div>
+    <div class="card">
+      <p class="label"><span class="dot"></span> انتهت اللعبة</p>
+      <p class="hint">تقدر تبدأ لعبة جديدة بنفس اللاعبين والرابط. تبدأ النقاط من الصفر بعد تأكيد الحفظ.</p>
+      <button class="go" onclick="newGameAfterEnd()">🔄 لعبة جديدة</button>
+      <button class="go sec" style="margin-top:10px" onclick="_hostResultsDismissed=false;renderHost()">🏆 عرض النتائج</button>
+    </div>
+    <div class="card"><p class="label"><span class="dot"></span> اللاعبون والنقاط النهائية</p>${renderLB(points,H.players,false)}</div>
+    <div class="card"><p class="label"><span class="dot"></span> رابط الغرفة (ثابت)</p><div class="linkbox">${shareLink(roomCode)}</div><button class="go sec" onclick="cp('${shareLink(roomCode)}')">📋 نسخ الرابط فقط</button></div>`;
+}
+async function newGameAfterEnd(){
+  if(_restartBusy||!roomCode||!hostReady||!H.gameOver)return;
+  _restartBusy=true;
+  const buttons=[...$('hostView').querySelectorAll('button[onclick="newGameAfterEnd()"]')];
+  buttons.forEach(b=>{b.disabled=true;b.textContent='جارٍ بدء اللعبة…';});
+  try{
+    await hostRun(async()=>{
+      const sv=await pullFrom(roomCode,H.rev||0);
+      if(!sv||_pullErr){toast('تعذّر الاتصال — حاول مرة ثانية');return;}
+      mergeServer(sv);
+      if(H.players.length<(H.game==='who'?2:3)){toast('عدد اللاعبين غير كافٍ');return;}
+      const old=clone(H),oldDirty={...dirtyScores},oldDelta={...pendingDelta},oldPins={...delPins};
+      if(H.game==='who'){H.wScores={};whoDeal();}
+      else{
+        Object.keys(H.scores||{}).concat(H.players).forEach(n=>{dirtyScores[n]=1;});
+        pendingDelta={};H.scores={};H.scoredRound=-1;pickRound();
+      }
+      H.gameOver=false;myRevealed=false;
+      if(!(await hostCommit())){
+        H=old;dirtyScores=oldDirty;pendingDelta=oldDelta;delPins=oldPins;
+        toast('تعذّر بدء اللعبة — حاول مرة ثانية');return;
+      }
+      clearTimeout(_finT);_hostResultsDismissed=false;renderHost();window.scrollTo(0,0);toast('تم بدء لعبة جديدة ✅');
+    });
+  }finally{
+    _restartBusy=false;buttons.forEach(b=>{b.disabled=false;b.textContent='🔄 لعبة جديدة';});
+  }
+}
+
 /* ============ PLAYER ============ */
 let _wvSeen=-1;
 function renderWho(){
