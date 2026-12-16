@@ -295,7 +295,7 @@
   .auth-actions{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
   .av-admin{color:var(--violet-soft);border-color:var(--line)}
   .av-overlay{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;background:rgba(14,11,22,.82);padding:16px;backdrop-filter:blur(7px)}
-  .av-overlay[hidden]{display:none}
+  .av-overlay[hidden],.av-dialog [hidden]{display:none!important}
   .av-dialog{width:min(480px,100%);max-height:90vh;max-height:90dvh;overflow:auto;overscroll-behavior:contain;margin:0;padding:20px}
   .av-header,.av-row{display:flex;align-items:center;gap:10px;justify-content:space-between}
   .av-header h2{font-family:Cairo,sans-serif;font-size:20px;margin:0}
@@ -541,7 +541,7 @@ let toastT;function toast(m){const t=$('toast');t.textContent=m;t.classList.add(
 function shareLink(code){return location.origin+location.pathname+'#room='+code;}
 const PLAYER_AVATARS=new Map([['ket bush','ket'],['kim','kim'],['mia','mia'],['milo','milo'],['saudipunk','saudi'],['غزل','ghazal'],['luci','luci'],['maria','luci']]);
 const AVATAR_API=ROOM_API+'/avatars';
-let avatarRegistry=new Map(),avatarRefreshTask=null,avatarLastRead=0,avatarAdminKey='',avatarDraft='',avatarBusy=false,avatarFileSeq=0;
+let avatarRegistry=new Map(),avatarRefreshTask=null,avatarLastRead=0,avatarLoginTask=null,avatarDraft='',avatarBusy=false,avatarFileSeq=0;
 function avatarName(name){return String(name??'').normalize('NFKC').trim().toLowerCase().replace(/\s+/g,' ');}
 function avatarEscape(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function avatarValidName(n){return n.length>0&&n.length<=20&&!/[\u0000-\u001f\u007f<>&"'\\/]/u.test(n);}
@@ -578,10 +578,10 @@ function applyAvatarRegistry(entries){
  if($('avatarAdmin')&&!$('avatarAdmin').hidden)renderAvatarList();
  return true;
 }
-async function avatarRequest(method='GET',body=null,key=''){
+async function avatarRequest(method='GET',body=null,token='',endpoint=AVATAR_API){
  const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),8000);
  try{
-  const res=await fetch(AVATAR_API,{method,cache:'no-store',signal:ctl.signal,...(body?{headers:{'Content-Type':'application/json','X-Avatar-Key':key},body:JSON.stringify(body)}:{})});
+  const res=await fetch(endpoint,{method,cache:'no-store',signal:ctl.signal,...(body?{headers:{'Content-Type':'application/json',...(token?{'Authorization':'Bearer '+token}:{})},body:JSON.stringify(body)}:{})});
   let data=null;try{data=await res.json();}catch{}
   return {status:res.status,data};
  }catch{return {status:0,data:null};}finally{clearTimeout(tm);}
@@ -594,12 +594,46 @@ function refreshAvatars(force=false){
 }
 function avatarStatus(message){const el=$('avStatus');if(el)el.textContent=message;}
 function avatarCanManage(){return !!authUser()&&!playerCode;}
+function avatarSession(){
+ try{for(const store of [sessionStorage,localStorage]){const v=JSON.parse(store.getItem('eth_avatar_session_v2')||'null');if(v&&v.user===authUser()&&v.expires>Date.now()+1000&&/^[a-f0-9]{64}$/.test(v.token))return v;}}catch{}
+ return null;
+}
+function clearAvatarSession(){
+ for(const store of [sessionStorage,localStorage])try{store.removeItem('eth_avatar_session_v2');}catch{}
+}
+function beginAvatarSession(user,password,keep){
+ const marker=authGet();
+ const task=(async()=>{
+  const r=await avatarRequest('POST',{user,password,keep},'',AVATAR_API+'/session');
+  const v=r.data;
+  if(r.status!==200||v?.user!==user||!/^[a-f0-9]{64}$/.test(v.token||'')||!(v.expires>Date.now()))return false;
+  if(authGet()!==marker||authUser()!==user)return false;
+  clearAvatarSession();
+  try{(keep?localStorage:sessionStorage).setItem('eth_avatar_session_v2',JSON.stringify(v));}catch{return false;}
+  return true;
+ })();
+ avatarLoginTask=task;
+ task.finally(()=>{if(avatarLoginTask===task)avatarLoginTask=null;});
+ return task;
+}
+async function getAvatarSession(){
+ if(avatarLoginTask)await avatarLoginTask;
+ return avatarSession();
+}
+function avatarRelogin(){
+ if(avatarBusy)return;
+ clearAvatarSession();authClear();location.reload();
+}
+function avatarRequireLogin(){
+ avatarStatus('سجّل دخولك بحساب الهوست مرة أخرى لتفعيل إدارة الأفتارات.');
+ const el=$('avReLogin');if(el)el.hidden=false;
+}
 function openAvatarAdmin(){
  if(!avatarCanManage())return;
  const panel=$('avatarAdmin');avatarDraft='';avatarFileSeq++;
- panel.innerHTML='<section class="card av-dialog" role="dialog" aria-modal="true" aria-labelledby="avTitle"><div class="av-header"><h2 id="avTitle">🖼️ إدارة الأفتارات</h2><button class="av-close" onclick="closeAvatarAdmin()" aria-label="إغلاق">×</button></div><p class="hint">اكتب اسم اللاعب أو عدة أسماء مفصولة بفاصلة. الصور تظهر في اللعبتين، وهي متاحة لزوار الموقع.</p><label for="avNames">اسم اللاعب</label><input class="av-field" id="avNames" maxlength="180" placeholder="مثال: Luci, Maria" autocomplete="off"><div class="av-preview"><img id="avPreview" hidden alt="معاينة الأفتار"><label style="flex:1"><span class="hint">اختيار صورة من الجهاز</span><input class="av-field" id="avFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif" onchange="prepareAvatarImage(this)"></label></div><label for="avKey">رمز إدارة الأفتارات</label><input class="av-field" id="avKey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="رمز الإدارة الخاص"><p class="hint">يُطلب مرة واحدة في الجلسة الحالية.</p><div class="av-status" id="avStatus" role="status"></div><button class="go" id="avSave" onclick="saveAvatarAdmin()">حفظ الأفتار</button><div class="av-list" id="avList"></div></section>';
+ panel.innerHTML='<section class="card av-dialog" role="dialog" aria-modal="true" aria-labelledby="avTitle"><div class="av-header"><h2 id="avTitle">🖼️ إدارة الأفتارات</h2><button class="av-close" onclick="closeAvatarAdmin()" aria-label="إغلاق">×</button></div><p class="hint">اكتب اسم اللاعب أو عدة أسماء مفصولة بفاصلة. الصور تظهر في اللعبتين، وهي متاحة لزوار الموقع.</p><label for="avNames">اسم اللاعب</label><input class="av-field" id="avNames" maxlength="180" placeholder="مثال: Luci, Maria" autocomplete="off"><div class="av-preview"><img id="avPreview" hidden alt="معاينة الأفتار"><label style="flex:1"><span class="hint">اختيار صورة من الجهاز</span><input class="av-field" id="avFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif" onchange="prepareAvatarImage(this)"></label></div><button class="go sec" id="avReLogin" hidden onclick="avatarRelogin()">إعادة تسجيل الدخول بحساب الهوست</button><div class="av-status" id="avStatus" role="status"></div><button class="go" id="avSave" onclick="saveAvatarAdmin()">حفظ الأفتار</button><div class="av-list" id="avList"></div></section>';
  panel.hidden=false;
- if(avatarAdminKey)$('avKey').value=avatarAdminKey;
+ getAvatarSession().then(v=>{if(!v&&!panel.hidden)avatarRequireLogin();});
  renderAvatarList();
  refreshAvatars(true).then(ok=>{if(!ok&&!panel.hidden)avatarStatus('تعذّر تحميل الأفتارات من السيرفر — حاول مرة ثانية');});
 }
@@ -650,20 +684,18 @@ function saveAvatarAdmin(){
 }
 async function writeAvatarAdmin(action,names,jpeg){
  if(!avatarCanManage()||avatarBusy)return;
- const key=($('avKey')?.value||avatarAdminKey).trim();
- if(!key){avatarStatus('أدخل رمز إدارة الأفتارات');return;}
  avatarBusy=true;const btn=$('avSave');if(btn)btn.disabled=true;avatarStatus('جارٍ الحفظ…');
  try{
   // Let any preceding refresh finish so an older list cannot overwrite a saved change.
+  const session=await getAvatarSession();if(!session){avatarRequireLogin();return;}
   if(avatarRefreshTask)await avatarRefreshTask;
-  const r=await avatarRequest('PUT',{action,names,...(jpeg?{jpeg}:{})},key);
+  const r=await avatarRequest('PUT',{action,names,...(jpeg?{jpeg}:{})},session.token);
   if(r.status!==200||!applyAvatarRegistry(r.data?.entries)){
-   if(r.status===401){avatarAdminKey='';avatarStatus('رمز الإدارة غير صحيح');}
+   if(r.status===401){clearAvatarSession();avatarRequireLogin();}
    else avatarStatus(r.status===409?'وصلت الحد الأقصى للأفتارات المخصصة (80)':'تعذّر الحفظ — لم يتغير الأفتار، جرّب مرة ثانية');
    return;
   }
-  avatarAdminKey=key;
-  if(action==='save'){$('avNames').value='';$('avFile').value='';avatarDraft='';avatarFileSeq++;$('avPreview').hidden=true;$('avPreview').removeAttribute('src');}
+    if(action==='save'){$('avNames').value='';$('avFile').value='';avatarDraft='';avatarFileSeq++;$('avPreview').hidden=true;$('avPreview').removeAttribute('src');}
   avatarStatus(action==='save'?'تم حفظ الأفتار ✓':action==='delete'?'تم حذف الأفتار ✓':'تم تحديث الأفتار ✓');toast('تم تحديث الأفتارات ✓');
  }finally{avatarBusy=false;if(btn)btn.disabled=false;}
 }
@@ -1648,7 +1680,7 @@ function authBar(){
   const pop=_justIn?' pop':'';_justIn=false;
   return `<div class="authbar"><div class="achip${pop}"><img src="${hostAvatar(u)}" alt=""><div><b>${u}</b><small>Host</small></div></div><div class="auth-actions"><button class="alogout av-admin" onclick="openAvatarAdmin()">🖼️ الأفتارات</button><button class="alogout" onclick="doLogout()">خروج ⎋</button></div></div>`;
 }
-function doLogout(){avatarAdminKey='';authClear();location.reload();}
+async function doLogout(){const v=avatarSession();clearAvatarSession();authClear();if(v)await Promise.race([avatarRequest('POST',{action:'logout'},v.token,AVATAR_API+'/session'),sleep(1000)]);location.reload();}
 function gate(cb){if(authUser()){cb();return;}renderLogin(cb);}
 function renderLogin(cb){
   _loginCb=cb;
@@ -1691,7 +1723,9 @@ async function doLogin(){
   const tok=sha256hex('ethical|'+u+':'+p);
   btn.classList.remove('load');
   if(AUTH_USERS[tok]===u){
-    authSet(tok,$('lgRem').classList.contains('on'));
+    const keep=$('lgRem').classList.contains('on');
+    authClear();authSet(tok,keep);
+    beginAvatarSession(u,p,keep);
     ring.classList.toggle('show-milo',u==='milo');
     ring.classList.add('ok');btn.textContent='✓ أهلاً '+u;btn.style.background='linear-gradient(120deg,#10b981,#34d399)';
     burst();_justIn=true;
