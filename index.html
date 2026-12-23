@@ -328,7 +328,6 @@
   .turn-name{min-width:0;flex:1;overflow-wrap:anywhere;font-weight:700;font-size:13px;line-height:1.3;unicode-bidi:isolate}
   .turn-row small{font-size:10px;color:var(--violet-soft);display:block;font-weight:600}
   .turn-card-head{display:flex;align-items:center;justify-content:flex-start;gap:6px;min-height:25px;margin-bottom:3px}
-  .name-btn.turn-pick{padding:10px 11px 14px;min-width:0;overflow-wrap:anywhere}
   .wcard .turn-card-head{width:100%;align-self:stretch}
   .wcard.me .turn-num{background:var(--violet);color:#fff;border-color:var(--violet)}
   .wcard .wn{overflow-wrap:anywhere}
@@ -1385,8 +1384,8 @@ function renderPicker(){
   $('roleView').classList.remove('imp');
   $('roleView').innerHTML=`
     <div class="pick-title">اختر اسمك</div>
-    <div class="pick-sub">اضغط على اسمك وحط رمزك السري — رقمك هو ترتيبك في اللعب.</div>
-    <div class="names-grid">${S.players.map((n,i)=>`<button class="name-btn turn-pick" onclick="choose('${esc(n)}')">${turnCardHead(i)}${playerAvatar(n)}${avatarEscape(n)}${S.pins&&S.pins[n]?' 🔒':''}</button>`).join("")}</div>
+    <div class="pick-sub">اضغط على اسمك، وحط رمزك السري عشان تشوف كلمتك</div>
+    <div class="names-grid">${S.players.map(n=>`<button class="name-btn" onclick="choose('${esc(n)}')">${playerAvatar(n)}${avatarEscape(n)}${S.pins&&S.pins[n]?' 🔒':''}</button>`).join("")}</div>
     <div class="ctl"><button class="upd" onclick="refresh(false)">🔄 تحديث</button></div>`;
 }
 function choose(n){
