@@ -319,25 +319,15 @@
   .role-stage .turn-panel{width:min(440px,100%);margin:14px 0 6px}
   .turn-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px}
   .turn-heading strong{font-size:15px;font-weight:800;color:var(--text)}
-  .turn-count{font-size:11px;color:var(--muted);white-space:nowrap}
-  .turn-endpoints{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
-  .turn-endpoint{display:flex;flex-direction:column;gap:2px;min-width:0;padding:9px 10px;border-radius:10px;background:rgba(139,92,246,.08);border:1px solid rgba(139,92,246,.16)}
-  .turn-endpoint small{color:var(--violet-soft);font-size:11px;font-weight:700}
-  .turn-endpoint b{font-size:13px;overflow-wrap:anywhere;line-height:1.35}
-  .turn-self{display:flex;align-items:center;gap:9px;min-width:0;margin-top:9px;padding:8px 10px;border-radius:11px;background:rgba(139,92,246,.12);border:1px solid rgba(139,92,246,.30)}
-  .turn-self-text{min-width:0;display:flex;flex-direction:column;gap:2px}
-  .turn-self-text b{font-size:13px;color:var(--text)}
-  .turn-self-text small{font-size:11px;color:var(--muted);overflow-wrap:anywhere}
   .turn-num{display:inline-flex;align-items:center;justify-content:center;width:25px;height:25px;flex:0 0 25px;border-radius:8px;background:rgba(139,92,246,.15);border:1px solid rgba(139,92,246,.32);color:var(--violet-soft);font:700 12px "Space Grotesk",system-ui,sans-serif;line-height:1;direction:ltr}
-  .turn-self .turn-num,.turn-row.mine .turn-num{background:var(--violet);color:#fff;border-color:var(--violet)}
+  .turn-row.mine .turn-num{background:var(--violet);color:#fff;border-color:var(--violet)}
   .turn-grid{list-style:none;margin:11px 0 0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;max-height:252px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
   .turn-row{display:flex;align-items:center;gap:6px;min-width:0;min-height:41px;padding:7px;border:1px solid var(--line);border-radius:11px;background:var(--surface2)}
   .turn-row.mine{border-color:var(--violet);background:rgba(139,92,246,.11)}
   .turn-row .player-av{--pa-size:24px}
   .turn-name{min-width:0;flex:1;overflow-wrap:anywhere;font-weight:700;font-size:13px;line-height:1.3;unicode-bidi:isolate}
   .turn-row small{font-size:10px;color:var(--violet-soft);display:block;font-weight:600}
-  .turn-card-head{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:25px;margin-bottom:3px}
-  .turn-card-edge{font-size:10px;color:var(--violet-soft);font-weight:700;line-height:1;white-space:nowrap}
+  .turn-card-head{display:flex;align-items:center;justify-content:flex-start;gap:6px;min-height:25px;margin-bottom:3px}
   .name-btn.turn-pick{padding:10px 11px 14px;min-width:0;overflow-wrap:anywhere}
   .wcard .turn-card-head{width:100%;align-self:stretch}
   .wcard.me .turn-num{background:var(--violet);color:#fff;border-color:var(--violet)}
@@ -347,7 +337,7 @@
   .wr-turn-name .player-av{margin:0;--pa-size:28px}
   .wr-turn-name .wr-name{min-width:0;overflow-wrap:anywhere}
   .wrow .wr-card{flex:0 1 auto;min-width:0;text-align:center}
-  @media(max-width:360px){.turn-grid{grid-template-columns:minmax(0,1fr);max-height:210px}.turn-row{min-height:36px}.wrow{gap:6px}.wr-turn-name{gap:5px}.wr-turn-name .player-av{--pa-size:24px}.wrow .wr-btn{padding:8px}.wr-mask{font-size:11px}.turn-card-edge{font-size:9px}}
+  @media(max-width:360px){.turn-grid{grid-template-columns:minmax(0,1fr);max-height:210px}.turn-row{min-height:36px}.wrow{gap:6px}.wr-turn-name{gap:5px}.wr-turn-name .player-av{--pa-size:24px}.wrow .wr-btn{padding:8px}.wr-mask{font-size:11px}}
   @media (prefers-reduced-motion: reduce){.particles,.seal .glow{display:none}*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -604,19 +594,12 @@ function playerAvatar(name,extra=''){
 }
 /* Public turn order is the synchronized player array. No extra room writes or role-derived ordering. */
 function turnBadge(index){return '<span class="turn-num">'+(index+1)+'</span>';}
-function turnCardHead(index,total){
-  const edge=index===0?'يبدأ':index===total-1?'الأخير':'';
-  return '<div class="turn-card-head">'+turnBadge(index)+(edge?'<span class="turn-card-edge">'+edge+'</span>':'')+'</div>';
-}
-function renderTurnOrder(players,me,game,showList=true){
-  const pl=Array.isArray(players)?players:[],n=pl.length;
-  if(!n)return '';
-  const idx=pl.indexOf(me),title=game==='who'?'ترتيب الأسئلة':'ترتيب التلميحات';
-  const endNames=n===1?'<div class="turn-endpoint"><small>البداية</small><b dir="auto">'+avatarEscape(pl[0])+'</b></div>':
-    '<div class="turn-endpoint"><small>1 · يبدأ</small><b dir="auto">'+avatarEscape(pl[0])+'</b></div><div class="turn-endpoint"><small>'+n+' · ينتهي</small><b dir="auto">'+avatarEscape(pl[n-1])+'</b></div>';
-  const personal=idx<0?'':`<div class="turn-self">${turnBadge(idx)}<div class="turn-self-text"><b>ترتيبك ${idx+1} من ${n}</b><small>${idx===0?'أنت تبدأ':idx===n-1?'أنت آخر لاعب · بعد '+avatarEscape(pl[idx-1]):'بعد '+avatarEscape(pl[idx-1])+' · ثم '+avatarEscape(pl[idx+1])}</small></div></div>`;
-  const grid=showList?`<ol class="turn-grid" aria-label="${title}">${pl.map((name,i)=>`<li class="turn-row${i===idx?' mine':''}">${turnBadge(i)}${playerAvatar(name)}<span class="turn-name" dir="auto">${avatarEscape(name)}${i===idx?'<small>أنت</small>':''}</span></li>`).join('')}</ol>`:'';
-  return `<section class="turn-panel" aria-label="${title}"><div class="turn-heading"><strong>${title}</strong><span class="turn-count">بالأرقام · ${n} لاعبين</span></div><div class="turn-endpoints">${endNames}</div>${personal}${grid}</section>`;
+function turnCardHead(index){return '<div class="turn-card-head">'+turnBadge(index)+'</div>';}
+function renderTurnOrder(players,me){
+  const pl=Array.isArray(players)?players:[];
+  if(!pl.length)return '';
+  const idx=pl.indexOf(me);
+  return `<section class="turn-panel" aria-label="ترتيب التلميحات"><div class="turn-heading"><strong>ترتيب التلميحات</strong></div><ol class="turn-grid" aria-label="ترتيب التلميحات">${pl.map((name,i)=>`<li class="turn-row${i===idx?' mine':''}">${turnBadge(i)}${playerAvatar(name)}<span class="turn-name" dir="auto">${avatarEscape(name)}${i===idx?'<small>أنت</small>':''}</span></li>`).join('')}</ol></section>`;
 }
 function playerPortraitList(names){return names.map(n=>playerAvatar(n)+n).join('، ');}
 function syncAvatarNodes(){
@@ -899,7 +882,7 @@ function renderHost(){
       <p class="label"><span class="dot"></span> دورك في اللعبة</p>
       ${myCard}
     </div>
-    <div class="turn-host-summary">${renderTurnOrder(H.players,myName,'imp')}</div>
+    <div class="turn-host-summary">${renderTurnOrder(H.players,myName)}</div>
     <div class="card">
       <p class="label"><span class="dot"></span> التحكّم</p>
       <p class="hint">يولّد كلمة جديدة — اضغط بعدها "فتح التصويت" لما تبون تصوتون.</p>
@@ -938,7 +921,6 @@ function renderHost(){
     ${liveBlock}
     <div class="card">
       <p class="label"><span class="dot"></span> اللاعبون بالترتيب</p>
-      <p class="hint">رقم 1 يبدأ، واللي تضيفه جديد يجي في آخر الترتيب.</p>
       <div class="name-input">
         <input id="nameInput" placeholder="اكتب الاسم واضغط +" maxlength="20" onkeydown="if(event.key==='Enter')addName()">
         <button class="add-btn" onclick="addName()">+</button>
@@ -1129,7 +1111,6 @@ function renderHostWho(){
       <p class="label"><span class="dot"></span> الجولة الحالية</p>
       ${H.wLast&&H.wLast.v===H.wv?`<div class="wlast" style="width:auto">🎉 <b>${H.wLast.n}</b> حصل على نقطة</div>`:'' }
       <p class="hint" style="margin-bottom:12px">جميع الكلمات مخفية عن لوحة الهوست. إذا كنت تلعب معهم، افتح رابط الغرفة واختر اسمك.</p>
-      <div class="turn-host-summary">${renderTurnOrder(H.players,null,'who',false)}</div>
       <div>${rows}</div>
       <button class="go" style="margin-top:14px" onclick="whoNext()">⏭️ الجولة التالية</button>
       <p class="hint" style="margin-top:10px">اضغط ✅ جنب اللي عرف كلمته — تنحسب له نقطة ${H.wAuto?'وتبدأ جولة جديدة تلقائياً':''}.</p>
@@ -1154,7 +1135,6 @@ function renderHostWho(){
     ${live}
     <div class="card">
       <p class="label"><span class="dot"></span> اللاعبون بالترتيب (من ٢ إلى ${W_MAX})</p>
-      <p class="hint">رقم 1 يبدأ، واللي تضيفه جديد يجي في آخر الترتيب.</p>
       <div class="name-input"><input id="nameInput" placeholder="اكتب الاسم واضغط +" maxlength="20" onkeydown="if(event.key==='Enter')addName()"><button class="add-btn" onclick="addName()">+</button></div>
       <div class="pills">${pills}</div>
       ${n<2?`<div class="empty">ضيف ${2-n} لاعب على الأقل.</div>`:''}
@@ -1334,7 +1314,7 @@ function renderWho(){
   }
   if(_wvSeen!==S.wv){if(_wvSeen!==-1)toast('🔄 جولة جديدة!');_wvSeen=S.wv;}
   const cards=pl.map((n,i)=>{
-    const c=wc[n],d=done[n],head=turnCardHead(i,pl.length);
+    const c=wc[n],d=done[n],head=turnCardHead(i);
     if(n===me) return d
       ?`<div class="wcard won">${head}${playerAvatar(n)}<div class="wn">${avatarEscape(n)} (أنت)</div><div class="ww" dir="auto">🎉 ${c.w}</div><div class="wt">${c.c}</div></div>`
       :`<div class="wcard me">${head}${playerAvatar(n)}<div class="wn">${avatarEscape(n)} (أنت)</div><div class="ww mask">❓</div><div class="wt">كلمتك سرّ — اسأل الجماعة</div></div>`;
@@ -1343,7 +1323,6 @@ function renderWho(){
   const last=S.wLast&&S.wLast.v===S.wv?`<div class="wlast">🎉 <b>${S.wLast.n}</b> عرف كلمته: <b dir="auto">${S.wLast.w}</b></div>`:'';
   stage.innerHTML=`<div class="board-title">🕵️ من أنا؟</div>
     <div class="board-sub">اسأل الباقين (نعم / لا) في الديسكورد حسب ترتيب الأرقام.</div>
-    ${renderTurnOrder(pl,me,'who',false)}
     ${last}<div class="wgrid">${cards}</div>
     ${renderLB(S.wScores||{},pl,false)}
     <div class="ctl"><button class="upd" onclick="refresh(false)">🔄 تحديث</button>
@@ -1407,7 +1386,7 @@ function renderPicker(){
   $('roleView').innerHTML=`
     <div class="pick-title">اختر اسمك</div>
     <div class="pick-sub">اضغط على اسمك وحط رمزك السري — رقمك هو ترتيبك في اللعب.</div>
-    <div class="names-grid">${S.players.map((n,i)=>`<button class="name-btn turn-pick" onclick="choose('${esc(n)}')">${turnCardHead(i,S.players.length)}${playerAvatar(n)}${avatarEscape(n)}${S.pins&&S.pins[n]?' 🔒':''}</button>`).join("")}</div>
+    <div class="names-grid">${S.players.map((n,i)=>`<button class="name-btn turn-pick" onclick="choose('${esc(n)}')">${turnCardHead(i)}${playerAvatar(n)}${avatarEscape(n)}${S.pins&&S.pins[n]?' 🔒':''}</button>`).join("")}</div>
     <div class="ctl"><button class="upd" onclick="refresh(false)">🔄 تحديث</button></div>`;
 }
 function choose(n){
@@ -1491,7 +1470,7 @@ function renderRole(removed){
         <div class="tap">اضغط لكشف دورك</div>
         <div class="sub">تأكد ما أحد يطالع شاشتك 👀</div></div>
       <div class="role-foot" id="foot"></div>
-      ${renderTurnOrder(S.players,picked,'imp')}
+      ${renderTurnOrder(S.players,picked)}
       <div class="ctl"><button class="upd" onclick="refresh(false)">🔄 تحديث</button>
       <button onclick="picked=null;verified=false;renderPicker()">↩︎ مب أنا</button></div>`;
   }else{ drawReveal(); }
@@ -1648,7 +1627,7 @@ function drawReveal(){
     : 'احفظ الكلمة ولا تقولها صريحة. لمّحوا لها بالدور.';
   $('roleView').innerHTML=`<div class="seal revealed" id="seal">${playerAvatar(picked,'role-portrait')}${sealHtml}</div>
     <div class="role-foot">${foot}</div>
-    ${renderTurnOrder(S.players,picked,'imp')}
+    ${renderTurnOrder(S.players,picked)}
     ${impGuessHtml}
     ${voteHtml}
     ${renderLB(S.scores||{},S.players||[],false)}
