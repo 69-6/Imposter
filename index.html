@@ -93,6 +93,12 @@
   .role-foot{color:var(--muted);font-size:13.5px;line-height:1.7;max-width:330px;margin-top:20px}
   .ctl{margin-top:16px;display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
   .ctl button{border:1px solid var(--line);background:var(--surface2);color:var(--text);padding:12px 18px;border-radius:13px;font-family:inherit;font-weight:700;font-size:14px;cursor:pointer}
+  #roleView .ctl{max-width:100%;position:relative;z-index:1}
+  #roleView .ctl .player-language{color:var(--violet-soft);border-color:rgba(167,139,250,.45);white-space:nowrap}
+  @media(max-width:420px){
+    #roleView .ctl{gap:6px}
+    #roleView .ctl button{padding:10px 8px;font-size:13px;min-height:44px}
+  }
   .ctl .upd{background:linear-gradient(120deg,var(--violet),var(--magenta));border:none;color:#fff}
   .imp .seal{border-color:rgba(244,63,94,.5)}
   .imp .seal .glow{background:radial-gradient(circle,rgba(244,63,94,.3),transparent 60%)}
@@ -419,7 +425,8 @@ function displayWord(cat,word,en=english){
   return EN_CATS[id].words[CATS[id].words.indexOf(word)]??word;
 }
 function matchesGuess(st,guess,norm){
-  if(st.lang!=='en')return norm(guess)===norm(st.word);
+  // Both translations refer to the same card, regardless of the host's language.
+  if(norm(guess)===norm(st.word))return true;
   const fold=x=>String(x).normalize('NFD').toLowerCase().replace(/&/g,'and').replace(/[^a-z0-9]/g,'');
   const answer=fold(displayWord(st.cat,st.word,true));
   return !!answer&&fold(guess)===answer;
@@ -1342,7 +1349,7 @@ function renderEndGame(container,scores,players,isHost){
       <div class="eg-title">${tr("انتهت اللعبة","Game over")}</div>
       <div class="eg-sub">${tr("الفائز","Winner")}: <span style="color:var(--gold);font-weight:900">${winnerName}</span></div>
       <div class="eg-grid">${cards}</div>
-      ${isHost?`<div class="eg-actions"><button class="go" onclick="newGameAfterEnd()">🔄 ${tr("لعبة جديدة","New game")}</button><button class="go sec" onclick="returnToHost()">↩︎ ${tr("رجوع للهوست","Back to host")}</button></div>`:''}
+      ${isHost?`<div class="eg-actions"><button class="go" onclick="newGameAfterEnd()">🔄 ${tr("لعبة جديدة","New game")}</button><button class="go sec" onclick="returnToHost()">↩︎ ${tr("رجوع للهوست","Back to host")}</button></div>`:`<div class="ctl">${playerLanguageButton()}</div>`}
       <div class="eg-among"><span>🔴</span><span>🟡</span><span>🟢</span><span>🔵</span><span>🟣</span></div>
     </div>`;
 }
@@ -1399,7 +1406,7 @@ function renderWho(){
   const wc=S.wc||{},done=S.wDone||{},me=picked,pl=S.players||[];
   if(!pl.length||!pl.every(n=>wc[n])){
     stage.innerHTML=`<div class="pick-title">🕵️ ${tr("من أنا؟","Who Am I?")}</div><div class="pick-sub">${tr("الهوست يجهّز الجولة… اضغط تحديث بعد شوي","The host is setting up the round. Tap Refresh in a moment")}</div>
-      <div class="ctl"><button class="upd" onclick="refresh(false)">🔄 ${tr("تحديث","Refresh")}</button><button onclick="picked=null;verified=false;renderPicker()">↩︎ ${tr("مب أنا","Not me")}</button></div>`;return;
+      <div class="ctl">${playerLanguageButton()}<button class="upd" onclick="refresh(false)">🔄 ${tr("تحديث","Refresh")}</button><button onclick="picked=null;verified=false;renderPicker()">↩︎ ${tr("مب أنا","Not me")}</button></div>`;return;
   }
   if(_wvSeen!==S.wv){if(_wvSeen!==-1)toast(tr('🔄 جولة جديدة!','🔄 New round!'));_wvSeen=S.wv;}
   const cards=pl.map((n,i)=>{
@@ -1414,13 +1421,38 @@ function renderWho(){
     <div class="board-sub">${tr("اسأل الباقين (نعم / لا) في الديسكورد حسب ترتيب الأرقام","Take turns in numerical order asking yes-or-no questions on Discord")}.</div>
     ${last}<div class="wgrid">${cards}</div>
     ${renderLB(S.wScores||{},pl,false)}
-    <div class="ctl"><button class="upd" onclick="refresh(false)">🔄 ${tr("تحديث","Refresh")}</button>
+    <div class="ctl">${playerLanguageButton()}<button class="upd" onclick="refresh(false)">🔄 ${tr("تحديث","Refresh")}</button>
     <button onclick="picked=null;verified=false;renderPicker()">↩︎ ${tr("مب أنا","Not me")}</button></div>`;
 }
 const MASK=`<svg viewBox="0 0 100 100" fill="none"><path d="M50 18c18 0 34 6 38 10 0 22-10 44-38 44S12 50 12 28c4-4 20-10 38-10Z" stroke="#a78bfa" stroke-width="3"/><ellipse cx="34" cy="40" rx="9" ry="7" fill="#a78bfa"/><ellipse cx="66" cy="40" rx="9" ry="7" fill="#a78bfa"/><path d="M40 60c4 4 16 4 20 0" stroke="#a78bfa" stroke-width="3" stroke-linecap="round"/></svg>`;
 let S=null, picked=null, revealed=false, verified=false, pinStage=null, lastV=-1, pollT=null, playerCode=null;
 
+// A player preference stays in this browser and never enters the shared room.
+const PLAYER_LANG_KEY='ethical.playerLanguage';
+const savedPlayerLang=lsGet(PLAYER_LANG_KEY);
+let playerLang=['ar','en'].includes(savedPlayerLang)?savedPlayerLang:null;
+
+function playerLanguageButton(){
+  return `<button type="button" class="player-language" lang="${tr('en','ar')}" dir="auto" onclick="togglePlayerLanguage()"><span aria-hidden="true">🌐</span> ${tr('English','العربية')}</button>`;
+}
+function togglePlayerLanguage(){
+  if(!S)return;
+  playerLang=tr('en','ar');
+  lsSet(PLAYER_LANG_KEY,playerLang);
+  applyLanguage(playerLang);
+  // Redraw the current view without refreshing, voting or revealing a hidden card.
+  if(pinStage){
+    const pin=$('p1')?.value;
+    if(pinStage==='set')renderPinSet();else renderPinEnter();
+    if(pin)$('p1').value=pin;
+  }else if(S.gameOver){
+    renderEndGame($('roleView'),(S.game==='who'?S.wScores:S.scores)||{},S.players||[],false);
+  }else if(picked&&!S.players.includes(picked))renderRole(true);
+  else if(picked&&verified)renderRole(false);
+  else renderPicker();
+}
 async function playerInit(code){
+  if(playerLang)applyLanguage(playerLang);
   playerCode=code;
   $('hostView').style.display='none';
   $('roleView').style.display='flex';
@@ -1445,9 +1477,11 @@ async function refresh(first){
 }
 function handleState(s,first){
   if(S&&(s.rev||0)<(S.rev||0)) return;                // stale snapshot → ignore
-  const switched=english!==(s.lang==='en');
+  // Use the room language only on first entry if no preference was saved.
+  if(!playerLang)playerLang=s.lang==='en'?'en':'ar';
+  const switched=english!==(playerLang==='en');
   if(switched){
-    applyLanguage(s.lang);
+    applyLanguage(playerLang);
     if(pinStage){
       const value=$('p1')?.value;
       if(pinStage==='set')renderPinSet();else renderPinEnter();
@@ -1489,7 +1523,7 @@ function renderPicker(){
     <div class="pick-title">${tr("اختر اسمك","Choose your name")}</div>
     <div class="pick-sub">${tr("اضغط على اسمك، وحط رمزك السري عشان تشوف كلمتك","Tap your name and enter your PIN to see your word")}</div>
     <div class="names-grid">${S.players.map(n=>`<button class="name-btn" onclick="choose('${esc(n)}')">${playerAvatar(n)}${avatarEscape(n)}${S.pins&&S.pins[n]?' 🔒':''}</button>`).join("")}</div>
-    <div class="ctl"><button class="upd" onclick="refresh(false)">🔄 ${tr("تحديث","Refresh")}</button></div>`;
+    <div class="ctl">${playerLanguageButton()}<button class="upd" onclick="refresh(false)">🔄 ${tr("تحديث","Refresh")}</button></div>`;
 }
 function choose(n){
   picked=n; revealed=false; verified=false; pinStage=null;
@@ -1507,7 +1541,7 @@ function renderPinSet(){
       <div class="pinerr" id="perr"></div>
       <button class="go" onclick="submitSetPin()">${tr("حفظ الرمز","Save PIN")}</button>
     </div>
-    <div class="ctl"><button onclick="picked=null;pinStage=null;renderPicker()">↩︎ ${tr("رجوع","Back")}</button></div>`;
+    <div class="ctl">${playerLanguageButton()}<button onclick="picked=null;pinStage=null;renderPicker()">↩︎ ${tr("رجوع","Back")}</button></div>`;
 }
 function renderPinEnter(){
   $('roleView').classList.remove('imp');
@@ -1520,7 +1554,7 @@ function renderPinEnter(){
       <button class="go" onclick="submitEnterPin()">${tr("دخول","Join")}</button>
     </div>
     <div class="pick-sub" style="margin-top:14px;font-size:12px">${tr("نسيت رمزك؟ خلّ الهوست يضغط","Forgot your PIN? Ask the host to tap")} 🔓 ${tr("جنب اسمك","next to your name")}.</div>
-    <div class="ctl"><button onclick="picked=null;pinStage=null;renderPicker()">↩︎ ${tr("رجوع","Back")}</button></div>`;
+    <div class="ctl">${playerLanguageButton()}<button onclick="picked=null;pinStage=null;renderPicker()">↩︎ ${tr("رجوع","Back")}</button></div>`;
 }
 async function submitSetPin(){
   const a=toEN($('p1').value), e=$('perr');
@@ -1558,7 +1592,7 @@ function renderRole(removed){
     stage.classList.remove('imp');
     stage.innerHTML=`<div class="pick-title">${tr("يا","Hey")} ${picked} 👋</div>
       <div class="pick-sub">${tr("الهوست شالك من اللعبة أو غيّر الأسماء","The host removed you or changed the player list")}.</div>
-      <div class="ctl"><button class="upd" onclick="refresh(false)">🔄 ${tr("تحديث","Refresh")}</button>
+      <div class="ctl">${playerLanguageButton()}<button class="upd" onclick="refresh(false)">🔄 ${tr("تحديث","Refresh")}</button>
       <button onclick="picked=null;verified=false;renderPicker()">↩︎ ${tr("اختر اسم","Choose a name")}</button></div>`;
     return;
   }
@@ -1573,7 +1607,7 @@ function renderRole(removed){
         <div class="sub">${tr("تأكد ما أحد يطالع شاشتك","Make sure nobody can see your screen")} 👀</div></div>
       <div class="role-foot" id="foot"></div>
       ${renderTurnOrder(S.players,picked)}
-      <div class="ctl"><button class="upd" onclick="refresh(false)">🔄 ${tr("تحديث","Refresh")}</button>
+      <div class="ctl">${playerLanguageButton()}<button class="upd" onclick="refresh(false)">🔄 ${tr("تحديث","Refresh")}</button>
       <button onclick="picked=null;verified=false;renderPicker()">↩︎ ${tr("مب أنا","Not me")}</button></div>`;
   }else{ drawReveal(); }
 }
@@ -1733,7 +1767,7 @@ function drawReveal(){
     ${impGuessHtml}
     ${voteHtml}
     ${renderLB(S.scores||{},S.players||[],false)}
-    <div class="ctl"><button class="upd" onclick="refresh(false)">🔄 ${tr("تحديث","Refresh")}</button>
+    <div class="ctl">${playerLanguageButton()}<button class="upd" onclick="refresh(false)">🔄 ${tr("تحديث","Refresh")}</button>
     <button onclick="picked=null;verified=false;revealed=false;renderPicker()">↩︎ ${tr("مب أنا","Not me")}</button></div>`;
   $('roleView').classList.toggle('imp', imp && !S.blindImp);
   const _ni=document.getElementById('impGuessInput'); if(_ni&&_pgv) _ni.value=_pgv;
