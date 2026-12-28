@@ -338,6 +338,17 @@
   .wrow .wr-card{flex:0 1 auto;min-width:0;text-align:center}
   @media(max-width:360px){.turn-grid{grid-template-columns:minmax(0,1fr);max-height:210px}.turn-row{min-height:36px}.wrow{gap:6px}.wr-turn-name{gap:5px}.wr-turn-name .player-av{--pa-size:24px}.wrow .wr-btn{padding:8px}.wr-mask{font-size:11px}}
   @media (prefers-reduced-motion: reduce){.particles,.seal .glow{display:none}*{animation:none!important;transition:none!important}}
+  .language-picker{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 16px;padding:0 6px;font-weight:700;font-size:14px}
+  #gameLang{width:auto;min-width:118px;cursor:pointer}
+  html:lang(en) .steps li{padding:8px 0 8px 34px}
+  html:lang(en) .steps li::before{left:0;right:auto}
+  html:lang(en) .switch i{right:auto;left:3px}
+  html:lang(en) .switch.on i{left:24px}
+  html:lang(en) :is(.vrows-wrap,.eg-name,.lg-field){text-align:left}
+  html:lang(en) .lg-field input::placeholder{direction:ltr}
+  html:lang(en) :is(.word,.cat-pill,.now-word .w,.big-imp){max-width:100%;overflow-wrap:anywhere;line-height:1.25}
+  html:lang(en) .word{font-size:clamp(22px,7vw,32px)}
+  html:lang(en) .seal{height:auto;min-height:min(330px,82vw);aspect-ratio:auto;padding-block:20px;gap:10px}
 </style>
 </head>
 <body>
@@ -375,6 +386,83 @@ CATS.fame_mix.words=[
   ...CATS.fame_world.words.slice(0,30)
 ];
 const CAT_KEYS=Object.keys(CATS);
+// Room state keeps the original category and word, even across live language changes.
+const EN_CATS = {
+  food:{name:"Food 🍔",words:["Kabsa", "Mandi", "Madbi", "Biryani", "Maqluba", "Machboos", "Sayadieh", "Ful Medames", "Tamees Bread", "Shawarma", "Falafel", "Hummus", "Mutabbal", "Tabbouleh", "Fattoush", "Kibbeh", "Stuffed Grape Leaves", "Mujaddara", "Molokhia", "Fatteh", "Koshari", "Egyptian Falafel", "Okra", "Moussaka", "Sfiha", "Manousheh", "Lahm Bi Ajeen", "Shish Tawook", "Kofta", "Mixed Grill", "Burger", "Pizza", "Pasta", "Lasagna", "Spaghetti", "Risotto", "Sushi", "Ramen", "Noodles", "Taco", "Burrito", "Nachos", "Curry", "Pancakes", "Waffles", "Croissant", "Donut", "Cupcake", "Cheesecake", "Brownie", "Cookies", "Ice Cream", "Milkshake", "Smoothie", "Orange Juice", "Coffee", "Cappuccino", "Latte", "Tea", "Hibiscus Tea", "Mango Juice", "French Fries", "Mashed Potatoes", "Bukhari Rice", "Bread", "Toast", "Sandwich", "Club Sandwich", "Hot Dog", "Salad", "Soup", "Lentil Soup", "Shakshuka", "Fried Eggs", "Egg Fritters", "Omelet", "Cheese", "Yogurt", "Labneh", "Honey", "Jam", "Olives", "Pickles", "Dates", "Baklava", "Kunafa", "Basbousa", "Maamoul", "Luqaimat", "Qatayef", "Umm Ali", "Milk Pudding", "Custard", "Jelly", "Chocolate", "Biscuits", "Potato Chips", "Popcorn", "Nuts", "Aseeda", "Harissa"]},
+  fame_ar:{name:"Arab Celebrities ⭐",words:["Adel Emam", "Amr Diab", "Nancy Ajram", "Mohamed Ramadan", "Ahmed Helmy", "Mohamed Henedy", "Tamer Hosny", "Haifa Wehbe", "Assala", "Elissa", "Kadim Al Sahir", "Ahlam", "Hussain Al Jassmi", "Majid Al Mohandis", "Sherine Abdel Wahab", "Umm Kulthum", "Fairuz", "Abdel Halim Hafez", "AboFlah", "Mohamed Saad", "Yasmine Abdel Aziz", "Mona Zaki", "George Wassouf", "Abdulhussain Abdulredha", "Hayat Al Fahad", "Souad Abdullah", "Hassan Al Ballam", "Tariq Al Ali", "Noor Stars", "Narins Beauty", "Ahmed El Sakka", "Karim Abdel Aziz", "Ahmed Ezz", "Yousra", "Ahmed Al Ounane", "Elham Al Fadalah", "Haya Al Shuaibi", "Shujoun Al Hajri", "Dawood Hussein", "Nabil Shuail", "Nawal Al Kuwaitia", "Abdullah Al Rowaished", "Balqees", "Mehad Hamad", "Abdullah Belkhair", "Ahmed Mekky", "Donia Samir Ghanem", "Samir Ghanem", "Mohamed Mounir", "Angham", "Ahmed Saad", "Mohamed Hamaki", "Wegz", "Hend Sabry", "Omar Sharif", "Faten Hamama", "Soad Hosny", "Ahmed Zaki", "Nadine Njeim", "Taim Hasan", "Mona Wassef", "Cyrine Abdel Nour", "Najwa Karam", "Wael Kfoury", "Bassem Youssef", "Amr Adib", "Mishary Alafasy", "Naguib Mahfouz", "Nizar Qabbani", "Ahmed Zewail", "Fares Ashour", "Abdul Karim Abdul Qader", "Maya Diab", "Sabah", "Walid Toufic", "Saad Lamjarred", "Ghaith Marwan", "Ahmad Aburob", "Halima Boland", "Ahmed Abou Hashima"]},
+  fame_world:{name:"Non-Arab Celebrities 🌎",words:["Michael Jackson", "Taylor Swift", "Elon Musk", "Justin Bieber", "Rihanna", "Beyoncé", "Selena Gomez", "Ariana Grande", "Shakira", "Adele", "Lady Gaga", "Billie Eilish", "Eminem", "Kim Kardashian", "Kylie Jenner", "MrBeast", "Jackie Chan", "Tom Cruise", "Leonardo DiCaprio", "Johnny Depp", "Will Smith", "The Rock", "Jason Statham", "Brad Pitt", "Angelina Jolie", "Keanu Reeves", "Jim Carrey", "Albert Einstein", "Steve Jobs", "Bill Gates", "Robert Downey Jr.", "Tom Holland", "Zendaya", "Mark Zuckerberg", "Muhammad Ali", "Mike Tyson", "Michael Jordan", "Charlie Chaplin", "Marilyn Monroe", "Bruce Lee", "Arnold Schwarzenegger", "Sylvester Stallone", "Vin Diesel", "Chris Hemsworth", "Scarlett Johansson", "Emma Watson", "Tom Hanks", "Morgan Freeman", "Al Pacino", "Robert De Niro", "Adam Sandler", "Ryan Reynolds", "Rowan Atkinson", "Julia Roberts", "Margot Robbie", "Jenna Ortega", "George Clooney", "Jennifer Lopez", "Madonna", "The Weeknd", "Drake", "Kanye West", "Bruno Mars", "Katy Perry", "Dua Lipa", "Harry Styles", "Ed Sheeran", "Celine Dion", "Snoop Dogg", "Whitney Houston", "Mariah Carey", "Bob Marley", "Elvis Presley", "Freddie Mercury", "IShowSpeed", "PewDiePie", "Oprah Winfrey", "Gordon Ramsay", "Jeff Bezos", "Nikola Tesla", "Stephen Hawking", "Leonardo da Vinci", "Picasso", "Van Gogh", "Walt Disney", "Christopher Nolan", "Steven Spielberg", "Jungkook", "Lisa", "Shah Rukh Khan", "Salman Khan", "Salma Hayek"]},
+  fame_sa:{name:"Saudi Celebrities 🇸🇦",words:["Mohammed Abdu", "Nasser Al Qasabi", "Abdullah Al Sadhan", "Ahmad Al Shugairi", "Rashed Al Majed", "Abdul Majeed Abdullah", "Rabeh Saqer", "Talal Maddah", "Khalid Abdulrahman", "Fayez Al Malki", "Habib Al Habib", "Ibrahim Al Hajjaj", "Reem Abdullah", "Faisal Al Issa", "Lojain Omran", "Aseel Omran", "Elham Ali", "Khaled Saqer", "Ayed", "Dalia Mubarak", "Turki Alalshikh", "Yazeed Al Rajhi", "BanderitaX", "Bader Saleh", "Abdulrahman Al Mutairi", "Hind Al Qahtani", "Rahaf Al Qahtani", "Sarah Al Wadaani", "Badr bin Abdul Mohsin", "Sulaiman Al Rajhi", "Abdullah Al Mudaifer", "Dawood Al Sharian", "Ghazi Al Gosaibi", "Abadi Al Johar", "Abdullah Al Senani", "Mohammed Al Issa", "Hassan Asiri", "Khaled Al Farraj", "Rashed Al Shamrani", "Saad Khader", "Ali Al Midfa", "Bashir Ghonaim", "Yagoub Alfarhan", "Tariq Al Harbi", "Najla Al Wadaani", "Model Roz", "Mansour Al Raqiba", "Fahad Sal", "Amira Al Nasser", "Rayyanah Barnawi"]},
+  fame_mix:{name:"Celebrity Mix 🌟",words:[]},
+  football:{name:"Football Players ⚽",words:["Mohamed Salah", "Riyad Mahrez", "Achraf Hakimi", "Yassine Bounou", "Hakim Ziyech", "Sofyan Amrabat", "Mohamed Aboutrika", "Mahmoud El Khatib", "Essam El Hadary", "Ismaël Bennacer", "Youssef En-Nesyri", "Cristiano Ronaldo", "Lionel Messi", "Neymar", "Kylian Mbappé", "Erling Haaland", "Ronaldinho", "David Beckham", "Zlatan Ibrahimović", "Luka Modrić", "Robert Lewandowski", "Kevin De Bruyne", "Vinícius Júnior", "Lamine Yamal", "Jude Bellingham", "Harry Kane", "Pelé", "Diego Maradona", "Thierry Henry", "Wayne Rooney", "Andrés Iniesta", "Xavi Hernández", "Sergio Ramos", "Kaká", "Ronaldo Nazário", "Paul Pogba", "Antoine Griezmann", "Eden Hazard", "Sergio Agüero", "Gareth Bale", "Gianluigi Buffon", "Andrea Pirlo", "Didier Drogba", "Samuel Eto'o", "David de Gea", "Iker Casillas", "Luis Suárez", "Edinson Cavani", "Majed Abdullah", "Sami Al Jaber", "Yousuf Al Thunayan", "Mohammed Noor", "Nawaf Al Temyat", "Saeed Al Owairan", "Salem Al Dawsari", "Firas Al Buraikan", "Yasser Al Qahtani", "Mohammed Al Breik", "Nasser Al Shamrani", "Nawaf Al Abed", "Salman Al Faraj", "Ali Al Bulayhi", "Mohammed Al Owais", "Hassan Tambakti", "Fahad Al Muwallad", "Musab Al Juwayr", "Saleh Al Shehri", "Abdullah Al Hamdan", "Taisir Al Jassim", "Mohamed Al Deayea", "Fuad Anwar", "Sultan Al Ghannam", "Abdulelah Al Malki", "Abdullah Otayf", "Riyadh Sharahili", "Yasser Al Shahrani"]},
+  daily:{name:"Everyday Objects 🪥",words:["Phone", "Charger", "Headphones", "Laptop", "Tablet", "Computer", "Mouse", "Keyboard", "Monitor", "Remote Control", "TV", "Clock", "Watch", "Glasses", "Sunglasses", "Wallet", "Keys", "Bag", "Backpack", "Umbrella", "Pen", "Pencil", "Notebook", "Book", "Eraser", "Ruler", "Scissors", "Stapler", "Glue", "Paper", "Envelope", "Toothbrush", "Toothpaste", "Soap", "Shampoo", "Towel", "Comb", "Hairbrush", "Mirror", "Makeup", "Perfume", "Cream", "Tissues", "Hand Towel", "Knife", "Fork", "Spoon", "Plate", "Dish", "Cup", "Coffee Cup", "Drinking Glass", "Pitcher", "Pot", "Frying Pan", "Kettle", "Blender", "Microwave", "Oven", "Fridge", "Freezer", "Washing Machine", "Broom", "Vacuum Cleaner", "Iron", "Air Conditioner", "Fan", "Heater", "Lamp", "Light Bulb", "Candle", "Alarm Clock", "Cushion", "Pillow", "Blanket", "Duvet", "Bed", "Bedsheet", "Chair", "Table", "Desk", "Wardrobe", "Shelf", "Door", "Window", "Curtain", "Rug", "Handle", "Light Switch", "Plug", "Wire", "Battery", "Container", "Box", "Plastic Bag", "Bottle", "Clothes Hanger", "Fire Extinguisher", "Mailing Envelope", "Pin", "Thread", "Needle", "Rope", "Ladder", "Hammer", "Screwdriver"]},
+  movies:{name:"Movies & TV Shows 🎬",words:["Tash Ma Tash", "Al Asouf", "Rashash", "Exit 7", "Shabab Al Bomb", "Selfie", "Ghashamsham", "Taroub", "Umm Al Banat", "Beit Al Teen", "Saadoun", "Al Khattafin", "The Agent", "Five Stars", "Bab Al Hara", "Al Hayba", "The Choice", "Ras Ghlais", "Al Fursan", "The Book of Sun", "The Tambour of Retribution", "The Burdened", "Sattar", "Matloob Rijal", "Alhamour H.A.", "Norah", "Zero", "The Passage", "Kira & El Gin", "Diamond Dust", "Sons of Rizk", "The Suit", "The Blue Elephant", "Clash", "Bittersweet", "The Island", "Ibrahim El Abyad", "The Message", "Lion of the Desert", "Wadjda", "Barakah Meets Barakah", "Terrorism and Kebab", "The Yacoubian Building", "El Kit Kat", "The Principal", "El Limby", "Askar Fel Moaskar", "Halawet Rouh", "Titanic", "Avatar", "Spider-Man", "Batman", "Superman", "Iron Man", "The Avengers", "Joker", "The Dark Knight", "Inception", "Interstellar", "Oppenheimer", "The Matrix", "John Wick", "Forrest Gump", "The Godfather", "The Shawshank Redemption", "Fight Club", "Parasite", "Harry Potter", "The Lord of the Rings", "The Hobbit", "Pirates of the Caribbean", "Indiana Jones", "James Bond", "Mission Impossible", "Fast and Furious", "Transformers", "Jurassic Park", "Godzilla", "Star Wars", "Back to the Future", "Terminator", "Squid Game", "Money Heist", "Game of Thrones", "House of the Dragon", "Stranger Things", "Breaking Bad", "The Walking Dead", "Wednesday", "The Witcher", "The Crown", "Peaky Blinders", "Friends", "The Office", "How I Met Your Mother", "The Big Bang Theory", "Prison Break", "Dark", "Chernobyl"]},
+  cartoons:{name:"Anime & Cartoons 🧸",words:["Frozen", "The Lion King", "Aladdin", "Toy Story", "Finding Nemo", "Shrek", "Kung Fu Panda", "Minions", "Zootopia", "Inside Out", "Moana", "Encanto", "One Piece", "Naruto", "Dragon Ball", "Attack on Titan", "Death Note", "Demon Slayer", "Jujutsu Kaisen", "SpongeBob SquarePants", "Tom and Jerry", "Detective Conan", "Ben 10", "The Amazing World of Gumball", "Adventure Time", "We Bare Bears", "Clarence", "The Powerpuff Girls", "Teen Titans", "Digimon", "Pokémon", "Captain Tsubasa", "Let's & Go!!", "Future Boy Conan", "Heidi", "A Little Princess Sara", "Remi", "Baby and Me", "The Adventures of Sinbad", "Looney Tunes", "Scooby-Doo", "Mickey Mouse", "The Smurfs", "Timon & Pumbaa", "Lilo & Stitch", "Masha and the Bear", "Dora the Explorer", "Peppa Pig", "Shaun the Sheep", "Miraculous Ladybug", "The Simpsons", "Family Guy", "Rick and Morty", "South Park", "Madagascar", "Ice Age", "Monsters, Inc.", "Cars", "Ratatouille", "Beauty and the Beast", "Wreck-It Ralph", "Big Hero 6", "Howl's Moving Castle", "Mr. Bean: The Animated Series", "Maya the Bee", "Beyblade", "Yu-Gi-Oh!", "Sonic"]},
+  politics:{name:"Political Figures 🏛️",words:["Mohammed bin Salman", "King Salman", "King Abdulaziz", "King Faisal", "King Fahd", "King Abdullah of Saudi Arabia", "King Khalid", "Sheikh Zayed", "Mohamed bin Zayed", "Mohammed bin Rashid", "Sheikh Tamim bin Hamad", "Sheikh Sabah Al Ahmad", "Sheikh Mishal Al Ahmad", "Sultan Qaboos", "Sultan Haitham", "King Hussein", "King Abdullah II", "King Mohammed VI", "Gamal Abdel Nasser", "Anwar Sadat", "Hosni Mubarak", "Abdel Fattah el-Sisi", "Mohamed Morsi", "Yasser Arafat", "Mahmoud Abbas", "Ismail Haniyeh", "Saddam Hussein", "Muammar Gaddafi", "Bashar al-Assad", "Hafez al-Assad", "Ahmed al-Sharaa", "Ali Abdullah Saleh", "Hassan Nasrallah", "Recep Tayyip Erdoğan", "Mustafa Kemal Atatürk", "Ayatollah Khomeini", "Ali Khamenei", "Donald Trump", "Barack Obama", "Joe Biden", "George Bush", "Bill Clinton", "Hillary Clinton", "Kamala Harris", "Abraham Lincoln", "George Washington", "John F. Kennedy", "Ronald Reagan", "Vladimir Putin", "Volodymyr Zelenskyy", "Joseph Stalin", "Vladimir Lenin", "Adolf Hitler", "Angela Merkel", "Emmanuel Macron", "Boris Johnson", "Winston Churchill", "Napoleon Bonaparte", "Queen Elizabeth", "King Charles", "Mahatma Gandhi", "Nelson Mandela", "Martin Luther King Jr.", "Malcolm X", "Che Guevara", "Fidel Castro", "Xi Jinping", "Mao Zedong", "Kim Jong Un", "Narendra Modi", "Imran Khan", "Benjamin Netanyahu", "Cleopatra", "Julius Caesar", "Alexander the Great", "Saladin", "Harun al-Rashid", "Margaret Thatcher"]},
+  troll:{name:"Just for Laughs 😂",words:["Makeup", "Rimmel Mascara", "Kohl Eyeliner", "Mascara", "Lipstick", "Face Powder", "Rouge", "Eyeshadow", "Bronzer", "Cream Foundation", "Concealer", "Highlighter", "Blush", "Foundation", "Facial Toner", "Serum", "Face Mask", "Micellar Water", "Eyebrow Pencil", "Underpants", "Boxers", "Boxer Briefs", "Bra", "Shapewear", "Panties", "Ripped Pajamas", "Socks with Holes", "A Single Sock", "Sour-Smelling Clothes", "Hemorrhoid Cream", "Eczema Cream", "Diarrhea Medicine", "Laxative", "Heartburn Tablets", "Stomach Medicine", "Vitamin D", "Hair Loss Shampoo", "Hair Removal Wax", "Hair Removal Cream", "Underarm Razor", "Nose Hair Scissors", "Ear Cleaner", "Dental Floss", "Dentures", "Teeth Whitening", "Deodorant Stick", "Deodorant", "Empty Wallet", "Phone with a Cracked Screen", "Broken Charger", "One Earbud", "Shared Netflix Subscription", "Wi-Fi Password", "Draw Offer", "Stretch Mark Cream", "Lice Shampoo", "Antiperspirant Wash", "Intimate Cream", "Diaper", "Used Tissue", "Magnifying Mirror", "Bathroom Scale", "Suppositories", "Lip Filler", "Botox", "Laser Hair Removal", "Skin Lightening Cream", "Charcoal Mask", "Bandage", "Arabian Hair Oil", "Stained Clothes", "Laundry Bleach", "Bathroom Air Freshener", "Anti-Itch Cream", "Rash Medicine", "Syringe", "Band-Aid", "Cracked Heel Cream", "Hair-Clogged Comb", "Hairbrush Full of Hair", "Dizziness Pills", "Vaccine Shot", "Wound Dressing", "Burn Cream", "Nail Polish Remover", "Denture Adhesive", "Toe Cream", "Lemon Face Wash", "Stolen Toothpaste", "Dishwasher", "Whitening Baking Soda", "Scrotal Cream", "Pubic Hair Shampoo", "Eczema Treatment", "Cheap Toilet Paper", "Smelly Socks", "Back Pimple", "Armpit Stains", "Blood Pressure", "Blood Sugar Test", "Insulin Needle"]},
+  countries:{name:"Countries 🌍",words:["Saudi Arabia", "United Arab Emirates", "Qatar", "Kuwait", "Bahrain", "Oman", "Yemen", "Iraq", "Jordan", "Lebanon", "Syria", "Palestine", "Egypt", "Sudan", "Libya", "Tunisia", "Algeria", "Morocco", "Mauritania", "Somalia", "Djibouti", "Turkey", "Iran", "Afghanistan", "Pakistan", "India", "Bangladesh", "Sri Lanka", "Nepal", "China", "Japan", "South Korea", "North Korea", "Thailand", "Vietnam", "Philippines", "Indonesia", "Malaysia", "Singapore", "Australia", "New Zealand", "Russia", "Ukraine", "Poland", "Germany", "France", "Italy", "Spain", "Portugal", "United Kingdom", "Ireland", "Netherlands", "Belgium", "Switzerland", "Austria", "Sweden", "Norway", "Denmark", "Finland", "Greece", "Hungary", "Czechia", "Romania", "Bulgaria", "Serbia", "Croatia", "United States", "Canada", "Mexico", "Brazil", "Argentina", "Chile", "Colombia", "Peru", "Venezuela", "Ecuador", "Uruguay", "Cuba", "Jamaica", "Nigeria", "South Africa", "Kenya", "Ethiopia", "Ghana", "Senegal", "Tanzania", "Uganda", "Cameroon", "Zimbabwe", "Angola", "Mozambique", "Cyprus", "Malta", "Iceland", "Luxembourg", "Monaco", "Vatican City", "Uzbekistan", "Kazakhstan", "Azerbaijan", "Georgia", "Armenia"]},
+  animals:{name:"Animals 🐾",words:["Lion", "Tiger", "Cheetah", "Elephant", "Giraffe", "Zebra", "Hippo", "Rhino", "Gazelle", "Antelope", "Camel", "Horse", "Donkey", "Mule", "Cow", "Bull", "Buffalo", "Sheep", "Goat", "Dog", "Cat", "Rabbit", "Mouse", "Rat", "Squirrel", "Hedgehog", "Bat", "Wolf", "Fox", "Hyena", "Bear", "Panda", "Koala", "Kangaroo", "Monkey", "Chimpanzee", "Gorilla", "Orangutan", "Sloth", "Mongoose", "Beaver", "Raccoon", "Skunk", "Crocodile", "Lizard", "Chameleon", "Iguana", "Turtle", "Snake", "Viper", "Cobra", "Anaconda", "Python", "Frog", "Toad", "Fish", "Shark", "Whale", "Dolphin", "Octopus", "Squid", "Crab", "Shrimp", "Starfish", "Jellyfish", "Seahorse", "Salmon", "Tuna", "Penguin", "Eagle", "Falcon", "Hawk", "Owl", "Crow", "Pigeon", "Small Bird", "Sparrow", "Canary", "Parrot", "Peacock", "Ostrich", "Swan", "Goose", "Duck", "Hen", "Rooster", "Turkey", "Flamingo", "Stork", "Heron", "Seagull", "Hummingbird", "Robin", "Cuckoo", "Bee", "Butterfly", "Ant", "Cockroach", "Fly", "Mosquito", "Spider", "Scorpion", "Locust", "Dragonfly", "Beetle", "Worm", "Snail"]},
+  brands:{name:"Brands 🏷️",words:["Apple", "Samsung", "Huawei", "Xiaomi", "Sony", "LG", "Nokia", "Microsoft", "Google", "Amazon", "Facebook", "Instagram", "WhatsApp", "Snapchat", "Twitter", "TikTok", "YouTube", "Netflix", "Spotify", "Twitch", "LinkedIn", "PayPal", "Visa", "Mastercard", "Intel", "AMD", "NVIDIA", "IBM", "Oracle", "Adobe", "Tesla", "Nissan", "Toyota", "Honda", "Mazda", "Mitsubishi", "Suzuki", "Lexus", "Infiniti", "Hyundai", "Kia", "Ford", "Chevrolet", "Dodge", "Jeep", "Cadillac", "GMC", "Volkswagen", "Audi", "BMW", "Mercedes-Benz", "Porsche", "Ferrari", "Lamborghini", "Maserati", "Bugatti", "Rolls-Royce", "Bentley", "Jaguar", "Land Rover", "Volvo", "Renault", "Peugeot", "Fiat", "Nike", "Adidas", "Puma", "Reebok", "Under Armour", "New Balance", "Converse", "Vans", "Lacoste", "Gucci", "Louis Vuitton", "Chanel", "Dior", "Prada", "Versace", "Armani", "Burberry", "Hermès", "Rolex", "Omega", "Coca-Cola", "Pepsi", "7UP", "Red Bull", "Nescafé", "Starbucks", "McDonald's", "Burger King", "KFC", "Pizza Hut", "Domino's", "Subway", "Nestlé", "Cadbury", "Oreo", "Pringles", "Lay's", "IKEA", "Zara", "H&M", "ALBAIK", "Herfy", "Kudu", "Al Tazaj", "Al Romansiah", "Maestro Pizza", "Shawarmer", "Burgerizzr", "Half Million", "Barn's", "Coffee Address", "Java Time", "Dr. Cafe", "Kyan", "Almarai", "NADEC", "Al Safi Danone", "Luna", "Rabea Tea", "Othaim Markets", "Panda", "Tamimi Markets", "Jarir Bookstore", "eXtra", "Nahdi Pharmacy", "Al Dawaa Pharmacy", "SACO", "Abdul Samad Al Qurashi", "Arabian Oud", "Al Majed Oud", "Deraah", "STC", "Mobily", "Zain", "HungerStation", "Jahez", "Mrsool", "Nana", "Saudia", "flynas", "flyadeal", "Aramco", "Al Rajhi Bank", "noon", "Namshi", "Tamara", "Tabby"]},
+  scitech:{name:"Science & Technology 🔬",words:["Atom", "Molecule", "Electron", "Proton", "Neutron", "Nucleus", "Element", "Compound", "Chemical Reaction", "Energy", "Heat", "Light", "Sound", "Electricity", "Magnet", "Gravity", "Friction", "Speed", "Acceleration", "Force", "Mass", "Weight", "Volume", "Density", "Pressure", "Wave", "Frequency", "Radiation", "Relativity", "Quantum Physics", "Laser", "Black Hole", "Galaxy", "Planet", "Star", "Comet", "Meteor", "Moon", "Sun", "Orbit", "Cell", "DNA", "Gene", "Chromosome", "Protein", "Enzyme", "Virus", "Bacteria", "Evolution", "Natural Selection", "Immunity", "Vaccine", "Antibiotic", "Neuron", "Brain", "Hormone", "Metabolism", "Photosynthesis", "Ecosystem", "Climate", "Global Warming", "Ozone", "Computer", "Processor", "Memory", "Hard Drive", "Algorithm", "Programming", "Python", "Artificial Intelligence", "Machine Learning", "Neural Network", "Robot", "Encryption", "Blockchain", "Bitcoin", "Internet", "Wi-Fi", "Bluetooth", "Server", "Cloud Computing", "Database", "Operating System", "Browser", "App", "Microchip", "Transistor", "Electrical Circuit", "Sensor", "Drone", "Virtual Reality", "Augmented Reality", "Nanotechnology", "Genome", "Cloning", "CRISPR", "Solar Power", "Nuclear Energy", "Fuel Cell", "Satellite", "Rocket", "Telescope", "Microscope", "Compass"]},
+  videogames:{name:"Video Games 🕹️",words:CATS.videogames.words},
+  jobs:{name:"Jobs 💼",words:["Doctor", "Nurse", "Pharmacist", "Dentist", "Veterinarian", "Paramedic", "Engineer", "Programmer", "Designer", "Teacher", "Professor", "Coach", "Researcher", "Inventor", "Lawyer", "Judge", "Accountant", "Businessperson", "Manager", "Secretary", "Receptionist", "Bank Teller", "Sales Representative", "Delivery Driver", "Security Guard", "Police Officer", "Soldier", "Firefighter", "Detective", "Pilot", "Flight Attendant", "Ship Captain", "Sailor", "Taxi Driver", "Truck Driver", "Bus Driver", "Chef", "Baker", "Butcher", "Waiter", "Barista", "Farmer", "Fisherman", "Shepherd", "Carpenter", "Blacksmith", "Plumber", "Electrician", "House Painter", "Bricklayer", "Cleaner", "Mechanic", "Tailor", "Barber", "Hairdresser", "Beautician", "Journalist", "TV Presenter", "Reporter", "Photographer", "Director", "Actor", "Singer", "Musician", "Painter", "Sculptor", "Calligrapher", "Writer", "Poet", "Translator", "Athlete", "Referee", "Jeweler", "Salesperson", "Content Creator", "Tour Guide", "Marriage Officiant", "Librarian", "Cashier", "Phone Repair Technician", "Laundry Worker"]},
+};
+EN_CATS.fame_mix.words=['fame_sa','fame_ar','fame_world'].flatMap(k=>EN_CATS[k].words.slice(0,30));
+const categoryIds=new Map(CAT_KEYS.map(k=>[CATS[k].name,k]));
+let english=false;
+function tr(ar,en){return english?en:ar;}
+function categoryLabel(cat){
+  return english ? EN_CATS[categoryIds.get(cat)]?.name ?? cat : cat;
+}
+function displayWord(cat,word,en=english){
+  const id=categoryIds.get(cat);
+  if(!en||!id||!word)return word;
+  return EN_CATS[id].words[CATS[id].words.indexOf(word)]??word;
+}
+function matchesGuess(st,guess,norm){
+  if(st.lang!=='en')return norm(guess)===norm(st.word);
+  const fold=x=>String(x).normalize('NFD').toLowerCase().replace(/&/g,'and').replace(/[^a-z0-9]/g,'');
+  const answer=fold(displayWord(st.cat,st.word,true));
+  return !!answer&&fold(guess)===answer;
+}
+function applyLanguage(lang){
+  english=lang==='en';
+  document.documentElement.lang=tr('ar','en');
+  document.documentElement.dir=tr('rtl','ltr');
+  document.title='ethical — '+tr('لعبة الامبوستر','Imposter & Who Am I?');
+}
+function languagePicker(){
+  return `<div class="language-picker">
+    <label for="gameLang">${tr('لغة اللعبة','Game language')}</label>
+    <select id="gameLang" class="vtime-sel" onchange="setLanguage(this.value)">
+      <option value="ar" lang="ar" ${english?'':'selected'}>العربية</option>
+      <option value="en" lang="en" ${english?'selected':''}>English</option>
+    </select></div>`;
+}
+async function setLanguage(lang){
+  if(_creatingRoom||!hostReady){$('gameLang').value=H.lang||'ar';return;}
+  const old=H.lang||'ar';
+  if(old===lang||!['ar','en'].includes(lang))return;
+  const name=$('nameInput')?.value,pin=$('hp1')?.value;
+  function redraw(){
+    applyLanguage(H.lang);
+    renderHost();
+    if(name&&$('nameInput'))$('nameInput').value=name;
+    if(pin&&$('hp1'))$('hp1').value=pin;
+  }
+  if(!roomCode){H.lang=lang;redraw();return;}
+  $('gameLang').disabled=true;
+  await hostRun(async()=>{
+    H.lang=lang;
+    let saved=false;
+    try{saved=await hostCommit();}
+    finally{
+      if(!saved)H.lang=old;
+      redraw();
+      if(!saved)toast(tr('تعذّر الحفظ — اضغط مرة ثانية','Could not save. Try again'));
+    }
+  });
+}
+
 // Football is opt-in; don't surprise players who choose random/mixed.
 const RANDOM_CAT_KEYS=CAT_KEYS.filter(k=>k!=="football"&&k!=="fame_mix");
 
@@ -391,9 +479,9 @@ function topic(code){return 'ethical-imp-'+code;}
 let FETCH_TIMEOUT=12000, _backoffUntil=0, _lastErr=null, _errToastAt=0, BACKOFF_SCALE=1, _pullErr=false;
 function netNote(code){
   const now=Date.now(); if(now-_errToastAt<12000) return; _errToastAt=now;
-  toast(code===42908?'⚠️ وصلت الحد اليومي للرسائل (250) على هذا الاتصال — جرّب بعد شوي أو من شبكة ثانية'
-       :code===42905?'⚠️ وصلت الحد اليومي للبيانات على هذا الاتصال'
-       :_lastErr&&_lastErr.status===429?'الخدمة مشغولة مؤقتاً — حاول لاحقاً':_lastErr&&_lastErr.status?'تعذّر الاتصال بالخدمة (HTTP '+_lastErr.status+')':'تعذّر الاتصال بالسيرفر — تأكد من الشبكة');
+  toast(code===42908?tr('⚠️ وصلت الحد اليومي للرسائل (250) على هذا الاتصال — جرّب بعد شوي أو من شبكة ثانية','⚠️ Daily limit of 250 messages reached. Try again later or use another network')
+       :code===42905?tr('⚠️ وصلت الحد اليومي للبيانات على هذا الاتصال','⚠️ Daily data limit reached on this network')
+       :_lastErr&&_lastErr.status===429?tr('الخدمة مشغولة مؤقتاً — حاول لاحقاً','Service busy. Try again later'):_lastErr&&_lastErr.status?tr('تعذّر الاتصال بالخدمة (HTTP ','Could not reach the service (HTTP ')+_lastErr.status+')':tr('تعذّر الاتصال بالسيرفر — تأكد من الشبكة','Could not reach the server. Check your connection'));
 }
 async function ntfyFetch(url,opts,tries){
   tries=tries||3;
@@ -459,10 +547,10 @@ async function ntfyPushTo(code,state){
   const prev=state.rev||0;
   state.rev=prev+1;state.ts=Date.now();
   const payload=enc(state);
-  if(payload.length>4096){state.rev=prev;toast('بيانات الغرفة أكبر من حد الخدمة — قلّل عدد اللاعبين أو طول الأسماء');return false;}
+  if(payload.length>4096){state.rev=prev;toast(tr('بيانات الغرفة أكبر من حد الخدمة — قلّل عدد اللاعبين أو طول الأسماء','Room data is too large. Use fewer players or shorter names'));return false;}
   const r=await ntfyFetch('https://ntfy.sh/'+topic(code),{method:'POST',body:payload},2);
   if(!r){state.rev=prev;return false;}
-  try{const msg=JSON.parse(await r.text());if(msg.event!=='message'||msg.message!==payload){state.rev=prev;toast('لم تحفظ الخدمة بيانات الغرفة');return false;}absorb(roomCache(code),msg);}catch(e){state.rev=prev;return false;}
+  try{const msg=JSON.parse(await r.text());if(msg.event!=='message'||msg.message!==payload){state.rev=prev;toast(tr('لم تحفظ الخدمة بيانات الغرفة','Could not save the room'));return false;}absorb(roomCache(code),msg);}catch(e){state.rev=prev;return false;}
   return true;
 }
 /* live updates without polling: one open connection per device instead of a request every few seconds */
@@ -573,7 +661,7 @@ function rndInt(n){return Math.floor(Math.random()*n);}
 function rndCode(){return Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');}
 function shuffle(arr){const a=[...arr];for(let i=a.length-1;i>0;i--){const j=rndInt(i+1);[a[i],a[j]]=[a[j],a[i]];}return a;}
 let toastT;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2200);}
-function shareLink(code){return location.origin+location.pathname+'#room='+code;}
+function shareLink(code){return location.origin+location.pathname+(english?'?lang=en':'')+'#room='+code;}
 const PLAYER_AVATARS=new Map([['ket bush','ket'],['kim','kim'],['mia','mia'],['milo','milo'],['saudipunk','saudi'],['غزل','ghazal'],['luci','luci'],['maria','luci']]);
 const AVATAR_API=ROOM_API+'/avatars';
 let avatarRegistry=new Map(),avatarRefreshTask=null,avatarLastRead=0,avatarLoginTask=null,avatarDraft='',avatarBusy=false,avatarFileSeq=0;
@@ -598,9 +686,9 @@ function renderTurnOrder(players,me){
   const pl=Array.isArray(players)?players:[];
   if(!pl.length)return '';
   const idx=pl.indexOf(me);
-  return `<section class="turn-panel" aria-label="ترتيب التلميحات"><div class="turn-heading"><strong>ترتيب التلميحات</strong></div><ol class="turn-grid" aria-label="ترتيب التلميحات">${pl.map((name,i)=>`<li class="turn-row${i===idx?' mine':''}">${turnBadge(i)}${playerAvatar(name)}<span class="turn-name" dir="auto">${avatarEscape(name)}${i===idx?'<small>أنت</small>':''}</span></li>`).join('')}</ol></section>`;
+  return `<section class="turn-panel" aria-label="${tr("ترتيب التلميحات","Clue order")}"><div class="turn-heading"><strong>${tr("ترتيب التلميحات","Clue order")}</strong></div><ol class="turn-grid" aria-label="${tr("ترتيب التلميحات","Clue order")}">${pl.map((name,i)=>`<li class="turn-row${i===idx?' mine':''}">${turnBadge(i)}${playerAvatar(name)}<span class="turn-name" dir="auto">${avatarEscape(name)}${i===idx?tr('<small>أنت</small>','<small>You</small>'):''}</span></li>`).join('')}</ol></section>`;
 }
-function playerPortraitList(names){return names.map(n=>playerAvatar(n)+n).join('، ');}
+function playerPortraitList(names){return names.map(n=>playerAvatar(n)+n).join(tr('، ',', '));}
 function syncAvatarNodes(){
  document.querySelectorAll('.pa-slot[data-pa-name]').forEach(el=>{
   const info=avatarInfo(el.dataset.paName),extra=el.dataset.paExtra||'';
@@ -669,17 +757,17 @@ function avatarRelogin(){
  clearAvatarSession();authClear();location.reload();
 }
 function avatarRequireLogin(){
- avatarStatus('سجّل دخولك بحساب الهوست مرة أخرى لتفعيل إدارة الأفتارات.');
+ avatarStatus(tr('سجّل دخولك بحساب الهوست مرة أخرى لتفعيل إدارة الأفتارات.','Sign in again as host to manage avatars.'));
  const el=$('avReLogin');if(el)el.hidden=false;
 }
 function openAvatarAdmin(){
  if(!avatarCanManage())return;
  const panel=$('avatarAdmin');avatarDraft='';avatarFileSeq++;
- panel.innerHTML='<section class="card av-dialog" role="dialog" aria-modal="true" aria-labelledby="avTitle"><div class="av-header"><h2 id="avTitle">🖼️ إدارة الأفتارات</h2><button class="av-close" onclick="closeAvatarAdmin()" aria-label="إغلاق">×</button></div><p class="hint">اكتب اسم اللاعب أو عدة أسماء مفصولة بفاصلة. الصور تظهر في اللعبتين، وهي متاحة لزوار الموقع.</p><label for="avNames">اسم اللاعب</label><input class="av-field" id="avNames" maxlength="180" placeholder="مثال: Luci, Maria" autocomplete="off"><div class="av-preview"><img id="avPreview" hidden alt="معاينة الأفتار"><label style="flex:1"><span class="hint">اختيار صورة من الجهاز</span><input class="av-field" id="avFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif" onchange="prepareAvatarImage(this)"></label></div><button class="go sec" id="avReLogin" hidden onclick="avatarRelogin()">إعادة تسجيل الدخول بحساب الهوست</button><div class="av-status" id="avStatus" role="status"></div><button class="go" id="avSave" onclick="saveAvatarAdmin()">حفظ الأفتار</button><div class="av-list" id="avList"></div></section>';
+ panel.innerHTML=tr('<section class="card av-dialog" role="dialog" aria-modal="true" aria-labelledby="avTitle"><div class="av-header"><h2 id="avTitle">🖼️ إدارة الأفتارات</h2><button class="av-close" onclick="closeAvatarAdmin()" aria-label="إغلاق">×</button></div><p class="hint">اكتب اسم اللاعب أو عدة أسماء مفصولة بفاصلة. الصور تظهر في اللعبتين، وهي متاحة لزوار الموقع.</p><label for="avNames">اسم اللاعب</label><input class="av-field" id="avNames" maxlength="180" placeholder="مثال: Luci, Maria" autocomplete="off"><div class="av-preview"><img id="avPreview" hidden alt="معاينة الأفتار"><label style="flex:1"><span class="hint">اختيار صورة من الجهاز</span><input class="av-field" id="avFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif" onchange="prepareAvatarImage(this)"></label></div><button class="go sec" id="avReLogin" hidden onclick="avatarRelogin()">إعادة تسجيل الدخول بحساب الهوست</button><div class="av-status" id="avStatus" role="status"></div><button class="go" id="avSave" onclick="saveAvatarAdmin()">حفظ الأفتار</button><div class="av-list" id="avList"></div></section>','<section class="card av-dialog" role="dialog" aria-modal="true" aria-labelledby="avTitle"><div class="av-header"><h2 id="avTitle">🖼️ Manage avatars</h2><button class="av-close" onclick="closeAvatarAdmin()" aria-label="Close">×</button></div><p class="hint">Enter one player name or separate multiple names with commas. Avatars appear in both games and are visible to site visitors.</p><label for="avNames">Player name</label><input class="av-field" id="avNames" maxlength="180" placeholder="Example: Luci, Maria" autocomplete="off"><div class="av-preview"><img id="avPreview" hidden alt="Avatar preview"><label style="flex:1"><span class="hint">Choose a photo</span><input class="av-field" id="avFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif" onchange="prepareAvatarImage(this)"></label></div><button class="go sec" id="avReLogin" hidden onclick="avatarRelogin()">Sign in again as host</button><div class="av-status" id="avStatus" role="status"></div><button class="go" id="avSave" onclick="saveAvatarAdmin()">Save avatar</button><div class="av-list" id="avList"></div></section>');
  panel.hidden=false;
  getAvatarSession().then(v=>{if(!v&&!panel.hidden)avatarRequireLogin();});
  renderAvatarList();
- refreshAvatars(true).then(ok=>{if(!ok&&!panel.hidden)avatarStatus('تعذّر تحميل الأفتارات من السيرفر — حاول مرة ثانية');});
+ refreshAvatars(true).then(ok=>{if(!ok&&!panel.hidden)avatarStatus(tr('تعذّر تحميل الأفتارات من السيرفر — حاول مرة ثانية','Could not load avatars. Try again'));});
 }
 function closeAvatarAdmin(){if(avatarBusy)return;avatarFileSeq++;avatarDraft='';$('avatarAdmin').hidden=true;$('avatarAdmin').innerHTML='';}
 function renderAvatarList(){
@@ -689,14 +777,14 @@ function renderAvatarList(){
  for(const n of names){
   const row=document.createElement('div');row.className='av-row';
   const person=document.createElement('div');person.className='av-person';person.innerHTML=playerAvatar(n);
-  const label=document.createElement('span');label.textContent=n+(avatarRegistry.get(n)?.deleted?' (مخفي)':'');person.appendChild(label);row.appendChild(person);
+  const label=document.createElement('span');label.textContent=n+(avatarRegistry.get(n)?.deleted?tr(' (مخفي)',' (Hidden)'):'');person.appendChild(label);row.appendChild(person);
   const tools=document.createElement('div');tools.className='av-tools';
   const addButton=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;tools.appendChild(b);};
   if(!avatarRegistry.get(n)?.deleted){
-   addButton('تعديل',()=>{if(avatarBusy)return;$('avNames').value=n;$('avFile').click();});
-   addButton('حذف',()=>{if(confirm('حذف أفتار '+n+' من اللعبتين؟'))writeAvatarAdmin(PLAYER_AVATARS.has(n)?'delete':'restore',[n]);});
+   addButton(tr('تعديل','Edit'),()=>{if(avatarBusy)return;$('avNames').value=n;$('avFile').click();});
+   addButton(tr('حذف','Delete'),()=>{if(confirm(tr('حذف أفتار ','Delete the avatar for ')+n+tr(' من اللعبتين؟',' from both games?')))writeAvatarAdmin(PLAYER_AVATARS.has(n)?'delete':'restore',[n]);});
   }
-  if(avatarRegistry.has(n)&&PLAYER_AVATARS.has(n))addButton('استرجاع الأصل',()=>writeAvatarAdmin('restore',[n]));
+  if(avatarRegistry.has(n)&&PLAYER_AVATARS.has(n))addButton(tr('استرجاع الأصل','Restore original'),()=>writeAvatarAdmin('restore',[n]));
   row.appendChild(tools);list.appendChild(row);
  }
 }
@@ -704,8 +792,8 @@ async function prepareAvatarImage(input){
  const seq=++avatarFileSeq;avatarDraft='';const preview=$('avPreview');
  if(preview){preview.hidden=true;preview.removeAttribute('src');}
  const file=input.files?.[0];if(!file)return;
- if(file.size>15*1024*1024){avatarStatus('اختر صورة أقل من 15 ميغابايت');return;}
- avatarStatus('جارٍ تجهيز الصورة…');const url=URL.createObjectURL(file);
+ if(file.size>15*1024*1024){avatarStatus(tr('اختر صورة أقل من 15 ميغابايت','Choose an image under 15 MB'));return;}
+ avatarStatus(tr('جارٍ تجهيز الصورة…','Preparing image…'));const url=URL.createObjectURL(file);
  try{
   const img=new Image();await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=url;});
   if(seq!==avatarFileSeq)return;
@@ -716,19 +804,19 @@ async function prepareAvatarImage(input){
   let data='';for(const q of [.9,.8,.65,.5]){data=canvas.toDataURL('image/jpeg',q);if(data.split(',')[1]?.length<=40000)break;}
   if(!data.startsWith('data:image/jpeg;base64,')||data.split(',')[1].length>40000)throw Error('image');
   avatarDraft=data.split(',')[1];if(preview){preview.src=data;preview.hidden=false;}
-  avatarStatus('الصورة جاهزة — اضغط حفظ.');
- }catch{if(seq===avatarFileSeq)avatarStatus('تعذّر قراءة الصورة — جرّب JPG أو PNG');}
+  avatarStatus(tr('الصورة جاهزة — اضغط حفظ.','Image ready. Tap Save.'));
+ }catch{if(seq===avatarFileSeq)avatarStatus(tr('تعذّر قراءة الصورة — جرّب JPG أو PNG','Could not read the image. Try JPG or PNG'));}
  finally{URL.revokeObjectURL(url);}
 }
 function saveAvatarAdmin(){
  const names=[...new Set(($('avNames')?.value||'').split(/[,،\n]/).map(avatarName).filter(Boolean))];
- if(!names.length||names.length>8||names.some(n=>!avatarValidName(n))){avatarStatus('اكتب من اسم واحد إلى 8 أسماء، بحد أقصى 20 حرفاً لكل اسم');return;}
- if(!avatarDraft){avatarStatus('اختر صورة أولاً');return;}
+ if(!names.length||names.length>8||names.some(n=>!avatarValidName(n))){avatarStatus(tr('اكتب من اسم واحد إلى 8 أسماء، بحد أقصى 20 حرفاً لكل اسم','Enter 1 to 8 names, up to 20 characters each'));return;}
+ if(!avatarDraft){avatarStatus(tr('اختر صورة أولاً','Choose an image first'));return;}
  return writeAvatarAdmin('save',names,avatarDraft);
 }
 async function writeAvatarAdmin(action,names,jpeg){
  if(!avatarCanManage()||avatarBusy)return;
- avatarBusy=true;const btn=$('avSave');if(btn)btn.disabled=true;avatarStatus('جارٍ الحفظ…');
+ avatarBusy=true;const btn=$('avSave');if(btn)btn.disabled=true;avatarStatus(tr('جارٍ الحفظ…','Saving…'));
  try{
   // Let any preceding refresh finish so an older list cannot overwrite a saved change.
   const session=await getAvatarSession();if(!session){avatarRequireLogin();return;}
@@ -736,11 +824,11 @@ async function writeAvatarAdmin(action,names,jpeg){
   const r=await avatarRequest('PUT',{action,names,...(jpeg?{jpeg}:{})},session.token);
   if(r.status!==200||!applyAvatarRegistry(r.data?.entries)){
    if(r.status===401){clearAvatarSession();avatarRequireLogin();}
-   else avatarStatus(r.status===409?'وصلت الحد الأقصى للأفتارات المخصصة (80)':'تعذّر الحفظ — لم يتغير الأفتار، جرّب مرة ثانية');
+   else avatarStatus(r.status===409?tr('وصلت الحد الأقصى للأفتارات المخصصة (80)','Custom avatar limit reached (80)'):tr('تعذّر الحفظ — لم يتغير الأفتار، جرّب مرة ثانية','Could not save. The avatar is unchanged. Try again'));
    return;
   }
     if(action==='save'){$('avNames').value='';$('avFile').value='';avatarDraft='';avatarFileSeq++;$('avPreview').hidden=true;$('avPreview').removeAttribute('src');}
-  avatarStatus(action==='save'?'تم حفظ الأفتار ✓':action==='delete'?'تم حذف الأفتار ✓':'تم تحديث الأفتار ✓');toast('تم تحديث الأفتارات ✓');
+  avatarStatus(action==='save'?tr('تم حفظ الأفتار ✓','Avatar saved ✓'):action==='delete'?tr('تم حذف الأفتار ✓','Avatar deleted ✓'):tr('تم تحديث الأفتار ✓','Avatar updated ✓'));toast(tr('تم تحديث الأفتارات ✓','Avatars updated ✓'));
  }finally{avatarBusy=false;if(btn)btn.disabled=false;}
 }
 
@@ -754,11 +842,11 @@ function toEN(s){return (''+s).replace(/[\u0660-\u0669]/g,d=>d.charCodeAt(0)-0x0
 function lsGet(k){try{return JSON.parse(localStorage.getItem(k));}catch(e){return null;}}
 function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
 function hostSetName(n){myName=n;myRevealed=false;H.pins=H.pins||{};hostPinStage=H.pins[n]?null:'set';renderHost();}
-function hostSubmitPin(){const a=toEN($('hp1').value);const e=$('hperr');if(!/^\d{4}$/.test(a)){e.textContent='لازم ٤ أرقام';return;}H.pins=H.pins||{};H.pins[myName]=pinHash(a,roomCode);hostPinStage=null;pushSoon();renderHost();toast('تم حفظ رمزك ✓');}
+function hostSubmitPin(){const a=toEN($('hp1').value);const e=$('hperr');if(!/^\d{4}$/.test(a)){e.textContent=tr('لازم ٤ أرقام','Enter 4 digits');return;}H.pins=H.pins||{};H.pins[myName]=pinHash(a,roomCode);hostPinStage=null;pushSoon();renderHost();toast(tr('تم حفظ رمزك ✓','PIN saved ✓'));}
 function hostFlip(){myRevealed=true;renderHost();}
 function hostClearName(){myName=null;myRevealed=false;hostPinStage=null;renderHost();}
 let dirtyScores={}, pendingDelta={}, delPins={}, _finT=null, _hostPollT=null, hostReady=true, _hq=Promise.resolve();
-function resetPin(name){if(H.pins)delete H.pins[name];delPins[name]=1;pushSoon();renderHost();toast('تم مسح رمز '+name);}
+function resetPin(name){if(H.pins)delete H.pins[name];delPins[name]=1;pushSoon();renderHost();toast(tr('تم مسح رمز ','PIN reset for ')+name);}
 /* bring in what players wrote (pins, votes, auto-scores) without losing the host's own pending edits */
 function mergeServer(sv){
   if(!sv) return;
@@ -788,7 +876,7 @@ function fixLegacy(){
   if(!Array.isArray(H.players)) H.players=[];
   if(!Array.isArray(H.imps)) H.imps=[];
 }
-function hostRun(fn){const run1=async()=>{try{return await fn();}catch(e){console.error(e);toast('صار خطأ: '+((e&&e.message)||e));}};const p=_hq.then(run1,run1);_hq=p;return p;}   // one host write at a time
+function hostRun(fn){const run1=async()=>{try{return await fn();}catch(e){console.error(e);toast(tr('صار خطأ: ','Something went wrong: ')+((e&&e.message)||e));}};const p=_hq.then(run1,run1);_hq=p;return p;}   // one host write at a time
 /* merge what players wrote, push, then CONFIRM it landed (nonce survives inside any later player write) */
 async function hostCommit(){
   if(!roomCode||!hostReady) return false;
@@ -838,7 +926,7 @@ async function hostFinalize(){
   if(!sv||sv.v!==H.v) return;
   if(sv.scoredRound!==sv.voteRound && sv.votingOpen && Date.now()>=sv.voteDeadline){
     const r=await safeUpdate(roomCode,st=>scoreRound(st)?undefined:false,st=>st.scoredRound===st.voteRound);
-    if(r){mergeServer(r);renderHost();toast('⏰ انتهى وقت التصويت');}
+    if(r){mergeServer(r);renderHost();toast(tr('⏰ انتهى وقت التصويت','⏰ Voting has ended'));}
   } else { mergeServer(sv); renderHost(); }
 }
 
@@ -847,131 +935,132 @@ function renderHost(){
   _hostResultsDismissed=false;
   if(H.game==='who') return renderHostWho();
   const created=!!roomCode;
-  let pills=H.players.map((n,i)=>`<span class="pill"><b>${i+1}</b>${playerAvatar(n)}${n}${roomCode&&H.pins&&H.pins[n]?`<span class="x" title="إعادة الرمز" style="color:var(--violet-soft)" onclick="resetPin('${esc(n)}')">🔓</span>`:''}<span class="x" onclick="rmName(${i})">×</span></span>`).join("");
-  let chips=[{k:"random",name:"عشوائي 🎲"}].concat(CAT_KEYS.map(k=>({k,name:CATS[k].name})))
+  let pills=H.players.map((n,i)=>`<span class="pill"><b>${i+1}</b>${playerAvatar(n)}${n}${roomCode&&H.pins&&H.pins[n]?`<span class="x" title="${tr("إعادة الرمز","Reset PIN")}" style="color:var(--violet-soft)" onclick="resetPin('${esc(n)}')">🔓</span>`:''}<span class="x" onclick="rmName(${i})">×</span></span>`).join("");
+  let chips=[{k:"random",name:tr("عشوائي 🎲","Random 🎲")}].concat(CAT_KEYS.map(k=>({k,name:categoryLabel(CATS[k].name)})))
     .map(o=>`<button class="chip ${o.k===H.catKey?'active':''}" onclick="setCat('${o.k}')">${o.name}</button>`).join("");
   const maxImp=Math.max(1,H.players.length-1);
   if(H.impCount>maxImp)H.impCount=maxImp;
 
   let myCard;
   if(!myName || !H.players.includes(myName)){
-    myCard = `<p class="hint">إنت لاعب معاهم — اختر اسمك عشان تشوف كلمتك:</p>
-      <div class="pills">${H.players.map(n=>`<button class="name-btn" style="padding:11px 14px;flex:0 0 auto" onclick="hostSetName('${esc(n)}')">${playerAvatar(n)}${n}</button>`).join("")||'<span class="empty">ضيف اللاعبين أول.</span>'}</div>`;
+    myCard = `<p class="hint">${tr("إنت لاعب معاهم — اختر اسمك عشان تشوف كلمتك","Playing too? Choose your name to see your word")}:</p>
+      <div class="pills">${H.players.map(n=>`<button class="name-btn" style="padding:11px 14px;flex:0 0 auto" onclick="hostSetName('${esc(n)}')">${playerAvatar(n)}${n}</button>`).join("")||tr('<span class="empty">ضيف اللاعبين أول.</span>','<span class="empty">Add players first.</span>')}</div>`;
   } else if(hostPinStage==='set'){
-    myCard = `<p class="hint">يا ${myName}، حط رمز سري ٤ أرقام (يحمي اسمك من أي أحد يفتحه):</p>
-      <input class="pin" id="hp1" type="tel" inputmode="numeric" maxlength="4" placeholder="٤ أرقام">
+    myCard = `<p class="hint">${tr("يا","Hey")} ${myName}${tr("، حط رمز سري ٤ أرقام (يحمي اسمك من أي أحد يفتحه",", set a 4-digit PIN (it keeps others from using your name")}):</p>
+      <input class="pin" id="hp1" type="tel" inputmode="numeric" maxlength="4" placeholder="${tr("٤ أرقام","4 digits")}">
       <div class="pinerr" id="hperr"></div>
-      <button class="go" onclick="hostSubmitPin()">حفظ الرمز</button>
-      <button class="go sec" style="margin-top:10px" onclick="hostClearName()">↩︎ مب أنا</button>`;
+      <button class="go" onclick="hostSubmitPin()">${tr("حفظ الرمز","Save PIN")}</button>
+      <button class="go sec" style="margin-top:10px" onclick="hostClearName()">↩︎ ${tr("مب أنا","Not me")}</button>`;
   } else if(!myRevealed){
-    myCard = `<button class="go" onclick="hostFlip()">🎭 اكشف دورك يا ${myName}</button>
-      <button class="go sec" style="margin-top:10px" onclick="hostClearName()">↩︎ مب أنا</button>`;
+    myCard = `<button class="go" onclick="hostFlip()">🎭 ${tr("اكشف دورك يا","Reveal your role,")} ${myName}</button>
+      <button class="go sec" style="margin-top:10px" onclick="hostClearName()">↩︎ ${tr("مب أنا","Not me")}</button>`;
   } else {
     const imp=H.imps.includes(myName);
     const showNormalCard = !imp || H.blindImp;
     const partners=(imp&&!H.blindImp)?H.imps.filter(n=>n!==myName):[];
     myCard = `<div class="now-word">${playerAvatar(myName)}${!showNormalCard
-        ? `<div class="w" style="background:none;-webkit-text-fill-color:var(--red);color:var(--red)">أنت الامبوستر 🤫</div>${H.tellCat?`<div class="c">التصنيف: ${H.cat}</div>`:''}${partners.length?`<div class="c" style="color:#ffb3c0">🤝 شريكك: ${partners.join('، ')}</div>`:''}${H.impHint&&H.impHintWord?`<div class="c" style="color:var(--gold)">💡 تلميحك: ${H.impHintWord}</div>`:''}`
-        : `<div class="c">${H.cat}</div><div class="w" dir="auto">${imp&&H.blindImp?(H.impHintWord||H.word):H.word}</div>`}</div>
-      <button class="go sec" style="margin-bottom:10px" onclick="window.open(shareLink(roomCode),'_blank')">🗳️ للتصويت: افتح صفحة اللاعب</button>
-      <button class="go sec" onclick="hostClearName()">↩︎ مب أنا</button>`;
+        ? `<div class="w" style="background:none;-webkit-text-fill-color:var(--red);color:var(--red)">${tr("أنت الامبوستر","You’re the imposter")} 🤫</div>${H.tellCat?`<div class="c">${tr("التصنيف","Category")}: ${categoryLabel(H.cat)}</div>`:''}${partners.length?`<div class="c" style="color:#ffb3c0">🤝 ${tr("شريكك","Fellow imposters")}: ${partners.join(tr('، ',', '))}</div>`:''}${H.impHint&&H.impHintWord?`<div class="c" style="color:var(--gold)">💡 ${tr("تلميحك","Your hint")}: ${displayWord(H.cat,H.impHintWord)}</div>`:''}`
+        : `<div class="c">${categoryLabel(H.cat)}</div><div class="w" dir="auto">${displayWord(H.cat,imp&&H.blindImp?(H.impHintWord||H.word):H.word)}</div>`}</div>
+      <button class="go sec" style="margin-bottom:10px" onclick="window.open(shareLink(roomCode),'_blank')">🗳️ ${tr("للتصويت: افتح صفحة اللاعب","To vote, open the player page")}</button>
+      <button class="go sec" onclick="hostClearName()">↩︎ ${tr("مب أنا","Not me")}</button>`;
   }
   let liveBlock = created ? `
     <div class="card">
-      <p class="label"><span class="dot"></span> دورك في اللعبة</p>
+      <p class="label"><span class="dot"></span> ${tr("دورك في اللعبة","Your role")}</p>
       ${myCard}
     </div>
     <div class="turn-host-summary">${renderTurnOrder(H.players,myName)}</div>
     <div class="card">
-      <p class="label"><span class="dot"></span> التحكّم</p>
-      <p class="hint">يولّد كلمة جديدة — اضغط بعدها "فتح التصويت" لما تبون تصوتون.</p>
-      <button class="go" onclick="newRound()">🔄 كلمة جديدة (جولة جديدة)</button>
+      <p class="label"><span class="dot"></span> ${tr("التحكّم","Game controls")}</p>
+      <p class="hint">${tr("يولّد كلمة جديدة — اضغط بعدها \"فتح التصويت\" لما تبون تصوتون","Start a new round, then tap “Open voting” when everyone is ready to vote")}.</p>
+      <button class="go" onclick="newRound()">🔄 ${tr("كلمة جديدة (جولة جديدة","New word (new round")})</button>
       <div class="vote-open-row">
         <select id="vtSel" class="vtime-sel" onchange="H.voteSeconds=+this.value">
-          <option value="30" ${H.voteSeconds===30?'selected':''}>30 ثانية</option>
-          <option value="60" ${H.voteSeconds===60?'selected':''}>60 ثانية</option>
-          <option value="90" ${H.voteSeconds===90?'selected':''}>90 ثانية</option>
+          <option value="30" ${H.voteSeconds===30?'selected':''}>30 ${tr("ثانية","seconds")}</option>
+          <option value="60" ${H.voteSeconds===60?'selected':''}>60 ${tr("ثانية","seconds")}</option>
+          <option value="90" ${H.voteSeconds===90?'selected':''}>90 ${tr("ثانية","seconds")}</option>
         </select>
-        <button class="go" style="flex:1" onclick="openVoting()">🗳️ فتح التصويت</button>
+        <button class="go" style="flex:1" onclick="openVoting()">🗳️ ${tr("فتح التصويت","Open voting")}</button>
       </div>
-      ${H.votingOpen&&H.voteDeadline>Date.now()?`<p class="hint" style="color:var(--ok);margin-top:6px">✅ التصويت مفتوح — ${voteCount(H)} / ${H.players.length} صوّتوا</p>`:''}
+      ${H.votingOpen&&H.voteDeadline>Date.now()?`<p class="hint" style="color:var(--ok);margin-top:6px">✅ ${tr("التصويت مفتوح","Voting is open")} — ${voteCount(H)} / ${H.players.length} ${tr("صوّتوا","voted")}</p>`:''}
     </div>
     <div class="card">
-      <p class="label"><span class="dot"></span> لوحة النقاط</p>
-      <p class="hint" style="margin-bottom:10px">تُحدَّث تلقائياً — تقدر تعدّل يدوياً.</p>
+      <p class="label"><span class="dot"></span> ${tr("لوحة النقاط","Scoreboard")}</p>
+      <p class="hint" style="margin-bottom:10px">${tr("تُحدَّث تلقائياً — تقدر تعدّل يدوياً","Updates automatically. You can also adjust scores manually")}.</p>
       ${renderLB(H.scores||{},H.players,true)}
-      <button class="go sec" style="margin-top:12px;color:#ffb3c0;font-size:13px;padding:11px" onclick="resetScores()">🗑️ إعادة تعيين النقاط</button>
+      <button class="go sec" style="margin-top:12px;color:#ffb3c0;font-size:13px;padding:11px" onclick="resetScores()">🗑️ ${tr("إعادة تعيين النقاط","Reset scores")}</button>
     </div>
     <div class="card">
-      <p class="label"><span class="dot"></span> رابط الغرفة (ثابت — أرسله مرة وحدة)</p>
-      <p class="hint">كل اللاعبين يستخدمون <b>نفس الرابط</b>. أي تغيير تسويه يوصلهم لما يضغطون <b>تحديث</b> 🔄</p>
+      <p class="label"><span class="dot"></span> ${tr("رابط الغرفة (ثابت — أرسله مرة وحدة","Room link (share it once")})</p>
+      <p class="hint">${tr("كل اللاعبين يستخدمون","Everyone uses")} <b>${tr("نفس الرابط","the same link")}</b>. ${tr("أي تغيير تسويه يوصلهم لما يضغطون","Players can see changes by tapping")} <b>${tr("تحديث","Refresh")}</b> 🔄</p>
       <div class="linkbox">${shareLink(roomCode)}</div>
-      <button class="go" onclick="cpMsg('${roomCode}')">📋 نسخ رسالة جاهزة للديسكورد</button>
-      <button class="go sec" style="margin-top:10px" onclick="cp('${shareLink(roomCode)}')">📋 نسخ الرابط فقط</button>
+      <button class="go" onclick="cpMsg('${roomCode}')">📋 ${tr("نسخ رسالة جاهزة للديسكورد","Copy Discord invite")}</button>
+      <button class="go sec" style="margin-top:10px" onclick="cp('${shareLink(roomCode)}')">📋 ${tr("نسخ الرابط فقط","Copy link only")}</button>
     </div>` : "";
 
   $('hostView').innerHTML=`
     ${authBar()}
     <div class="brand">
       <span class="mark" dir="ltr">ethical</span>
-      <h1>الامبوستر</h1>
+      <h1>${tr("الامبوستر","Imposter")}</h1>
     </div>
     ${gameSwitch()}
+    ${languagePicker()}
     ${liveBlock}
     <div class="card">
-      <p class="label"><span class="dot"></span> اللاعبون بالترتيب</p>
+      <p class="label"><span class="dot"></span> ${tr("اللاعبون بالترتيب","Players in order")}</p>
       <div class="name-input">
-        <input id="nameInput" placeholder="اكتب الاسم واضغط +" maxlength="20" onkeydown="if(event.key==='Enter')addName()">
+        <input id="nameInput" placeholder="${tr("اكتب الاسم واضغط","Enter a name and tap")} +" maxlength="20" onkeydown="if(event.key==='Enter')addName()">
         <button class="add-btn" onclick="addName()">+</button>
       </div>
       <div class="pills">${pills}</div>
-      ${H.players.length<3?`<div class="empty">ضيف ${3-H.players.length} لاعب على الأقل.</div>`:''}
+      ${H.players.length<3?`<div class="empty">${tr("ضيف","Add")} ${3-H.players.length} ${tr("لاعب على الأقل","more to play")}.</div>`:''}
     </div>
     <div class="card">
-      <p class="label"><span class="dot"></span> عدد الامبوستر</p>
+      <p class="label"><span class="dot"></span> ${tr("عدد الامبوستر","Number of imposters")}</p>
       <div class="stepper">
         <button class="step-btn" onclick="setImp(-1)">−</button>
         <div class="count">${H.impCount}</div>
         <button class="step-btn" onclick="setImp(1)">+</button>
       </div>
-      <p class="hint" style="text-align:center">من ١ إلى ${maxImp} (يُطبَّق على الجولة الجاية)</p>
+      <p class="hint" style="text-align:center">${tr("من ١ إلى","From 1 to")} ${maxImp} (${tr("يُطبَّق على الجولة الجاية","applies next round")})</p>
     </div>
     <div class="card">
-      <p class="label"><span class="dot"></span> التصنيف</p>
+      <p class="label"><span class="dot"></span> ${tr("التصنيف","Category")}</p>
       <div class="chips">${chips}</div>
     </div>
     <div class="card">
-      <div class="toggle"><span>يعرف الامبوستر اسم التصنيف</span>
+      <div class="toggle"><span>${tr("يعرف الامبوستر اسم التصنيف","Show imposters the category")}</span>
       <div class="switch ${H.tellCat?'on':''}" onclick="H.tellCat=!H.tellCat;this.classList.toggle('on');if(roomCode)pushSoon();"><i></i></div></div>
       <div style="height:10px"></div>
       <div class="toggle">
-        <span>الامبوستر يقدر يخمّن الكلمة (مرة وحدة — نقطة إن أصاب)</span>
+        <span>${tr("الامبوستر يقدر يخمّن الكلمة (مرة وحدة — نقطة إن أصاب","Let imposters guess once (1 point for a correct guess")})</span>
         <div class="switch ${H.impCanGuess?'on':''}" onclick="H.impCanGuess=!H.impCanGuess;this.classList.toggle('on');if(roomCode)pushSoon();"><i></i></div>
       </div>
       <div style="height:10px"></div>
       <div class="toggle">
-        <span>الامبوستر يجيه تلميح (كلمة من نفس الفئة)</span>
+        <span>${tr("الامبوستر يجيه تلميح (كلمة من نفس الفئة","Give imposters a hint (a word from the same category")})</span>
         <div class="switch ${H.impHint?'on':''}" onclick="H.impHint=!H.impHint;this.classList.toggle('on');if(roomCode)pushSoon();"><i></i></div>
       </div>
       <div style="height:10px"></div>
       <div class="toggle">
-        <span>🕵️ الامبوستر ما يعرف إنه الامبوستر (يشوف كلمة مختلفة بس)</span>
+        <span>🕵️ ${tr("الامبوستر ما يعرف إنه الامبوستر (يشوف كلمة مختلفة بس","Hide the imposter role (imposters see a different word")})</span>
         <div class="switch ${H.blindImp?'on':''}" onclick="H.blindImp=!H.blindImp;this.classList.toggle('on');if(roomCode)pushSoon();"><i></i></div>
       </div>
     </div>
-    ${!created?`<button class="go" id="createBtn" ${H.players.length<3?'disabled':''} onclick="createRoom()">🎭 أنشئ الغرفة وولّد الكلمة</button>`:''}
+    ${!created?`<button class="go" id="createBtn" ${H.players.length<3?'disabled':''} onclick="createRoom()">🎭 ${tr("أنشئ الغرفة وولّد الكلمة","Create room and pick a word")}</button>`:''}
     <div class="card" style="margin-top:18px">
-      <p class="label"><span class="dot"></span> كيف تلعب</p>
+      <p class="label"><span class="dot"></span> ${tr("كيف تلعب","How to play")}</p>
       <ol class="steps">
-        <li>اكتب الأسماء، اختر التصنيف وعدد الامبوستر، واضغط أنشئ الغرفة.</li>
-        <li>انسخ <b>الرابط الثابت</b> وأرسله للجروب مرة وحدة.</li>
-        <li>كل واحد يفتح الرابط ويضغط على اسمه ويشوف كلمته.</li>
-        <li>تبي كلمة جديدة؟ اضغط <b>كلمة جديدة</b>، وهم يضغطون <b>تحديث</b> 🔄</li>
-        <li>طلع أحد أو دخل واحد؟ عدّل الأسماء من عندك، وتتحدّث عندهم بالتحديث.</li>
+        <li>${tr("اكتب الأسماء، اختر التصنيف وعدد الامبوستر، واضغط أنشئ الغرفة","Enter player names, choose a category and the number of imposters, then create the room")}.</li>
+        <li>${tr("انسخ","Copy")} <b>${tr("الرابط الثابت","the room link")}</b> ${tr("وأرسله للجروب مرة وحدة","and share it with the group once")}.</li>
+        <li>${tr("كل واحد يفتح الرابط ويضغط على اسمه ويشوف كلمته","Each player opens the link and taps their name to see their word")}.</li>
+        <li>${tr("تبي كلمة جديدة؟ اضغط","Ready for another round? Tap")} <b>${tr("كلمة جديدة","New word")}</b>${tr("، وهم يضغطون",", then have everyone tap")} <b>${tr("تحديث","Refresh")}</b> 🔄</li>
+        <li>${tr("طلع أحد أو دخل واحد؟ عدّل الأسماء من عندك، وتتحدّث عندهم بالتحديث","If someone joins or leaves, update the player list and ask everyone to refresh")}.</li>
       </ol>
     </div>`;
 }
-function addName(){const inp=$('nameInput');const v=(inp.value||'').trim();if(!v)return;const _max=H.game==='who'?W_MAX:16;if(H.players.length>=_max){toast('الحد '+_max+' لاعب');return;}if(H.players.includes(v)){toast('الاسم مكرر');return;}H.players.push(v);if(H.game==='who'&&Object.keys(H.wc||{}).length){H.wc[v]=whoPick();}renderHost();$('nameInput').focus();if(roomCode)pushSoon();}
+function addName(){const inp=$('nameInput');const v=(inp.value||'').trim();if(!v)return;const _max=H.game==='who'?W_MAX:16;if(H.players.length>=_max){toast(tr('الحد ','Limit: ')+_max+tr(' لاعب',' players'));return;}if(H.players.includes(v)){toast(tr('الاسم مكرر','That name is taken'));return;}H.players.push(v);if(H.game==='who'&&Object.keys(H.wc||{}).length){H.wc[v]=whoPick();}renderHost();$('nameInput').focus();if(roomCode)pushSoon();}
 function rmName(i){const n=H.players[i];H.players.splice(i,1);if(H.wc){delete H.wc[n];}if(H.wDone){delete H.wDone[n];}if(whoMe===n)whoMe=null;if(H.imps.includes(n)){H.imps=H.imps.filter(x=>x!==n);const pool=H.players.filter(p=>!H.imps.includes(p));if(H.imps.length<H.impCount&&pool.length){H.imps.push(pool[rndInt(pool.length)]);}}renderHost();if(roomCode)pushSoon();}
 function setCat(k){H.catKey=k;renderHost();}
 function setImp(d){const maxImp=Math.max(1,H.players.length-1);H.impCount=Math.min(maxImp,Math.max(1,H.impCount+d));renderHost();}
@@ -981,11 +1070,11 @@ let _creatingRoom=false;
 async function createRoom(){
   if(_creatingRoom||roomCode)return;
   const _who=H.game==='who';
-  if(H.players.length<(_who?2:3)){toast(_who?'ضيف لاعبين اثنين على الأقل':'ضيف ٣ لاعبين');return;}
-  if(_who&&H.players.length>W_MAX){toast('الحد الأقصى '+W_MAX+' لاعبين');return;}
+  if(H.players.length<(_who?2:3)){toast(_who?tr('ضيف لاعبين اثنين على الأقل','Add at least 2 players'):tr('ضيف ٣ لاعبين','Add at least 3 players'));return;}
+  if(_who&&H.players.length>W_MAX){toast(tr('الحد الأقصى ','Maximum: ')+W_MAX+tr(' لاعبين',' players'));return;}
   _creatingRoom=true;
   const btn=document.querySelector('button[onclick="createRoom()"]');
-  if(btn){btn.disabled=true;btn.textContent='جارٍ إنشاء الغرفة…';}
+  if(btn){btn.disabled=true;btn.textContent=tr('جارٍ إنشاء الغرفة…','Creating room…');}
   const old=clone(H);
   try{
     roomCode='c'+rndCode();H.rev=0;H.nonce=rndCode();
@@ -1000,53 +1089,53 @@ async function createRoom(){
       roomCode=rndCode();H.rev=0;H.nonce=rndCode();
       ok=await pushTo(roomCode,H);
     }
-    if(!ok){H=old;roomCode=null;renderHost();toast('تعذّر إنشاء الغرفة في الخدمتين — تحقق من الإنترنت وحاول مجدداً');return;}
-    location.hash='host='+roomCode;hostReady=true;renderHost();startHostSync();toast('تم إنشاء الغرفة ✅');
-  }catch(e){console.error(e);H=old;roomCode=null;renderHost();toast('تعذّر إنشاء الغرفة — حاول مرة ثانية');}
+    if(!ok){H=old;roomCode=null;renderHost();toast(tr('تعذّر إنشاء الغرفة في الخدمتين — تحقق من الإنترنت وحاول مجدداً','Neither service could create the room. Check your connection and try again'));return;}
+    location.hash='host='+roomCode;hostReady=true;renderHost();startHostSync();toast(tr('تم إنشاء الغرفة ✅','Room created ✅'));
+  }catch(e){console.error(e);H=old;roomCode=null;renderHost();toast(tr('تعذّر إنشاء الغرفة — حاول مرة ثانية','Could not create the room. Try again'));}
   finally{_creatingRoom=false;}
 }
 async function newRound(){
-  if(H.players.length<3){toast('ضيف ٣ لاعبين');return;}
+  if(H.players.length<3){toast(tr('ضيف ٣ لاعبين','Add at least 3 players'));return;}
   if(!hostReady) return;
   clearTimeout(_finT);
   await hostRun(async()=>{
     const sv=await pullFrom(roomCode,H.rev||0);
-    if(_pullErr&&!sv){toast('تعذّر الاتصال — حاول مرة ثانية');return;}
+    if(_pullErr&&!sv){toast(tr('تعذّر الاتصال — حاول مرة ثانية','Connection failed. Try again'));return;}
     mergeServer(sv);const snap=roundSnap();pickRound();myRevealed=false;
     const ok=await hostCommit();
     if(!ok) roundRestore(snap);                       // nobody else saw this round → don't keep it here either
-    renderHost();toast(ok?'كلمة جديدة 🔄':'تعذّر الحفظ — اضغط مرة ثانية');
+    renderHost();toast(ok?tr('كلمة جديدة 🔄','New word 🔄'):tr('تعذّر الحفظ — اضغط مرة ثانية','Could not save. Tap again'));
   });
 }
 async function resumeHost(code){
   roomCode=code;hostReady=false;
-  $('hostView').innerHTML='<div class="card"><p class="label"><span class="dot"></span> جارٍ تحميل الغرفة…</p></div>';
+  $('hostView').innerHTML=tr('<div class="card"><p class="label"><span class="dot"></span> جارٍ تحميل الغرفة…</p></div>','<div class="card"><p class="label"><span class="dot"></span> Loading room…</p></div>');
   let s=null;
   for(let i=0;i<6&&!s;i++){s=await pullFrom(code);if(!s)await sleep((1000+i*500)*BACKOFF_SCALE);}
   if(!s){
-    $('hostView').innerHTML=`<div class="card"><p class="label"><span class="dot"></span> تعذّر تحميل الغرفة</p><p class="hint">الاتصال ضعيف الحين — ما تغيّر شي في اللعبة، ولا يُحفظ أي تعديل قبل ما تتحمّل.</p><button class="go" onclick="resumeHost('${code}')">🔄 إعادة المحاولة</button></div>`;
+    $('hostView').innerHTML=`<div class="card"><p class="label"><span class="dot"></span> ${tr("تعذّر تحميل الغرفة","Could not load the room")}</p><p class="hint">${tr("الاتصال ضعيف الحين — ما تغيّر شي في اللعبة، ولا يُحفظ أي تعديل قبل ما تتحمّل","Connection is weak. Your game is unchanged. Changes can be saved once the room loads")}.</p><button class="go" onclick="resumeHost('${code}')">🔄 ${tr("إعادة المحاولة","Try again")}</button></div>`;
     return;
   }
-  H=Object.assign(H,s);fixLegacy();hostReady=true;renderHost();startHostSync();
+  H=Object.assign(H,s);H.lang=s.lang==="en"?"en":"ar";applyLanguage(H.lang);fixLegacy();hostReady=true;renderHost();startHostSync();
   if(!H.gameOver&&H.votingOpen&&H.scoredRound!==H.voteRound){clearTimeout(_finT);_finT=setTimeout(hostFinalize,Math.max(600,H.voteDeadline-Date.now()+700));}
 }
-async function cp(t,label='تم نسخ الرابط ✓'){
+async function cp(t,label=tr('تم نسخ الرابط ✓','Link copied ✓')){
  try{await navigator.clipboard.writeText(t);toast(label);return;}catch(e){}
  const a=document.createElement('textarea');a.value=t;a.readOnly=true;a.style.cssText='position:fixed;top:0;left:0;opacity:.01';document.body.appendChild(a);
  a.select();a.setSelectionRange(0,t.length);let ok=false;try{ok=document.execCommand('copy');}catch(e){}a.remove();
- if(ok)toast(label);else window.prompt('انسخ النص من هنا:',t);
+ if(ok)toast(label);else window.prompt(tr('انسخ النص من هنا:','Copy the text here:'),t);
 }
-function cpMsg(code){return cp((H.game==='who'?'🕵️ لعبة من أنا؟':'🎭 لعبة الامبوستر')+' — ethical\nافتحوا الرابط واضغطوا على أسمائكم 👇\n'+shareLink(code),'تم نسخ الرسالة ✓');}
+function cpMsg(code){return cp((H.game==='who'?tr('🕵️ لعبة من أنا؟','🕵️ Who Am I?'):tr('🎭 لعبة الامبوستر','🎭 Imposter'))+tr(' — ethical\nافتحوا الرابط واضغطوا على أسمائكم 👇\n',' — ethical\nOpen the link and tap your name 👇\n')+shareLink(code),tr('تم نسخ الرسالة ✓','Invite copied ✓'));}
 
 /* ═══════════ من أنا؟ (Who Am I) — isolated from the impostor game: own keys wc/wv/wDone/wScores/wLast ═══════════ */
 const W_MAX=7;
 let whoMe=null;                       // the host's own name if he plays (his card is masked on this page)
 function gameSwitch(){
-  return `<div class="seg"><button class="${H.game==='who'?'':'on'}" onclick="setGame('imp')">🎭 الامبوستر</button><button class="${H.game==='who'?'on':''}" onclick="setGame('who')">🕵️ من أنا؟</button></div>`;
+  return `<div class="seg"><button class="${H.game==='who'?'':'on'}" onclick="setGame('imp')">🎭 ${tr("الامبوستر","Imposter")}</button><button class="${H.game==='who'?'on':''}" onclick="setGame('who')">🕵️ ${tr("من أنا؟","Who Am I?")}</button></div>`;
 }
 async function setGame(g){
   if(H.game===g||(g!=='imp'&&g!=='who')) return;
-  if(g==='who'&&H.players.length>W_MAX){toast('من أنا: الحد الأقصى '+W_MAX+' لاعبين — شل '+(H.players.length-W_MAX)+' أول');return;}
+  if(g==='who'&&H.players.length>W_MAX){toast(tr('من أنا: الحد الأقصى ','Who Am I? supports up to ')+W_MAX+tr(' لاعبين — شل ',' players. Remove ')+(H.players.length-W_MAX)+tr(' أول',' first'));return;}
   H.game=g;
   if(g==='who'&&H.players.some(n=>!(H.wc||{})[n])) whoDeal();
   renderHost();
@@ -1069,11 +1158,11 @@ async function whoNext(){
   if(!hostReady||!roomCode) return;
   await hostRun(async()=>{
     const sv=await pullFrom(roomCode,H.rev||0);
-    if(_pullErr&&!sv){toast('تعذّر الاتصال — حاول مرة ثانية');return;}
+    if(_pullErr&&!sv){toast(tr('تعذّر الاتصال — حاول مرة ثانية','Connection failed. Try again'));return;}
     mergeServer(sv);const snap=whoSnap();whoDeal();
     const ok=await hostCommit();
     if(!ok) Object.assign(H,snap);
-    renderHost();toast(ok?'جولة جديدة 🔄':'تعذّر الحفظ — اضغط مرة ثانية');
+    renderHost();toast(ok?tr('جولة جديدة 🔄','New round 🔄'):tr('تعذّر الحفظ — اضغط مرة ثانية','Could not save. Tap again'));
   });
 }
 /* host confirms "he got it": +1 point, everyone sees who solved what, optionally straight to the next round */
@@ -1081,7 +1170,7 @@ async function whoPoint(name){
   if(!hostReady||!roomCode||!(H.wc||{})[name]||(H.wDone||{})[name]) return;
   await hostRun(async()=>{
     const sv=await pullFrom(roomCode,H.rev||0);
-    if(_pullErr&&!sv){toast('تعذّر الاتصال — حاول مرة ثانية');return;}
+    if(_pullErr&&!sv){toast(tr('تعذّر الاتصال — حاول مرة ثانية','Connection failed. Try again'));return;}
     mergeServer(sv);const snap=whoSnap();
     H.wScores=H.wScores||{};H.wScores[name]=(H.wScores[name]||0)+1;
     H.wDone=H.wDone||{};H.wDone[name]=true;
@@ -1089,72 +1178,73 @@ async function whoPoint(name){
     if(H.wAuto) whoDeal();
     const ok=await hostCommit();
     if(!ok) Object.assign(H,snap);
-    renderHost();toast(ok?'✅ +1 نقطة لـ '+name:'تعذّر الحفظ — اضغط مرة ثانية');
+    renderHost();toast(ok?tr('✅ +1 نقطة لـ ','✅ +1 Point for ')+name:tr('تعذّر الحفظ — اضغط مرة ثانية','Could not save. Tap again'));
   });
 }
 function addWScore(name,delta){H.wScores=H.wScores||{};H.wScores[name]=Math.max(0,(H.wScores[name]||0)+delta);pushSoon();renderHost();}
-function resetWScores(){if(!confirm('تأكيد تصفير نقاط "من أنا"؟'))return;H.wScores={};pushSoon();renderHost();toast('تم تصفير النقاط');}
+function resetWScores(){if(!confirm(tr('تأكيد تصفير نقاط "من أنا"؟','Reset all Who Am I? scores?')))return;H.wScores={};pushSoon();renderHost();toast(tr('تم تصفير النقاط','Scores reset'));}
 function setWCat(k){H.wcat=k;renderHost();}      // applies from the next round, no network
 function renderHostWho(){
   const created=!!roomCode, n=H.players.length;
-  const pills=H.players.map((p,i)=>`<span class="pill"><b>${i+1}</b>${playerAvatar(p)}${p}${created&&H.pins&&H.pins[p]?`<span class="x" title="إعادة الرمز" style="color:var(--violet-soft)" onclick="resetPin('${esc(p)}')">🔓</span>`:''}<span class="x" onclick="rmName(${i})">×</span></span>`).join('');
-  const chips=[{k:'mix',name:'مختلط 🎲'}].concat(CAT_KEYS.map(k=>({k,name:CATS[k].name})))
+  const pills=H.players.map((p,i)=>`<span class="pill"><b>${i+1}</b>${playerAvatar(p)}${p}${created&&H.pins&&H.pins[p]?`<span class="x" title="${tr("إعادة الرمز","Reset PIN")}" style="color:var(--violet-soft)" onclick="resetPin('${esc(p)}')">🔓</span>`:''}<span class="x" onclick="rmName(${i})">×</span></span>`).join('');
+  const chips=[{k:'mix',name:tr('مختلط 🎲','Mixed 🎲')}].concat(CAT_KEYS.map(k=>({k,name:categoryLabel(CATS[k].name)})))
     .map(o=>`<button class="chip ${o.k===H.wcat?'active':''}" onclick="setWCat('${o.k}')">${o.name}</button>`).join('');
   const rows=H.players.map((p,i)=>{
     const d=(H.wDone||{})[p],ready=!!(H.wc||{})[p];
     return `<div class="wrow${d?' done':''}"><div class="wr-turn-name">${turnBadge(i)}${playerAvatar(p)}<span class="wr-name" dir="auto">${avatarEscape(p)}</span></div>
-      <div class="wr-card"><span class="wr-mask">🔒 الكلمة مخفية</span></div>
-      <button class="wr-btn" ${d||!ready?'disabled':''} onclick="whoPoint('${esc(p)}')">${d?'✓ عرفها':'✅ +1'}</button></div>`;}).join('');
+      <div class="wr-card"><span class="wr-mask">🔒 ${tr("الكلمة مخفية","Word hidden")}</span></div>
+      <button class="wr-btn" ${d||!ready?'disabled':''} onclick="whoPoint('${esc(p)}')">${d?tr('✓ عرفها','✓ Got it'):'✅ +1'}</button></div>`;}).join('');
   const live=created?`
     <div class="card">
-      <p class="label"><span class="dot"></span> الجولة الحالية</p>
-      ${H.wLast&&H.wLast.v===H.wv?`<div class="wlast" style="width:auto">🎉 <b>${H.wLast.n}</b> حصل على نقطة</div>`:'' }
-      <p class="hint" style="margin-bottom:12px">جميع الكلمات مخفية عن لوحة الهوست. إذا كنت تلعب معهم، افتح رابط الغرفة واختر اسمك.</p>
+      <p class="label"><span class="dot"></span> ${tr("الجولة الحالية","Current round")}</p>
+      ${H.wLast&&H.wLast.v===H.wv?`<div class="wlast" style="width:auto">🎉 <b>${H.wLast.n}</b> ${tr("حصل على نقطة","earned a point")}</div>`:'' }
+      <p class="hint" style="margin-bottom:12px">${tr("جميع الكلمات مخفية عن لوحة الهوست. إذا كنت تلعب معهم، افتح رابط الغرفة واختر اسمك","All words are hidden on the host screen. To play, open the room link and choose your name")}.</p>
       <div>${rows}</div>
-      <button class="go" style="margin-top:14px" onclick="whoNext()">⏭️ الجولة التالية</button>
-      <p class="hint" style="margin-top:10px">اضغط ✅ جنب اللي عرف كلمته — تنحسب له نقطة ${H.wAuto?'وتبدأ جولة جديدة تلقائياً':''}.</p>
+      <button class="go" style="margin-top:14px" onclick="whoNext()">⏭️ ${tr("الجولة التالية","Next round")}</button>
+      <p class="hint" style="margin-top:10px">${tr("اضغط","Tap")} ✅ ${tr("جنب اللي عرف كلمته — تنحسب له نقطة","next to the player who guessed their word to award a point")} ${H.wAuto?tr('وتبدأ جولة جديدة تلقائياً','and start the next round automatically'):''}.</p>
     </div>
 
     <div class="card">
-      <p class="label"><span class="dot"></span> لوحة النقاط</p>
+      <p class="label"><span class="dot"></span> ${tr("لوحة النقاط","Scoreboard")}</p>
       ${renderLB(H.wScores||{},H.players,true,'addWScore')}
-      <button class="go sec" style="margin-top:12px;color:#ffb3c0;font-size:13px;padding:11px" onclick="resetWScores()">🗑️ إعادة تعيين النقاط</button>
-      <button class="go" style="margin-top:10px;background:linear-gradient(120deg,#f43f5e,#d946ef)" onclick="endGame()">🏆 إنهاء اللعبة وعرض الفائزين</button>
+      <button class="go sec" style="margin-top:12px;color:#ffb3c0;font-size:13px;padding:11px" onclick="resetWScores()">🗑️ ${tr("إعادة تعيين النقاط","Reset scores")}</button>
+      <button class="go" style="margin-top:10px;background:linear-gradient(120deg,#f43f5e,#d946ef)" onclick="endGame()">🏆 ${tr("إنهاء اللعبة وعرض الفائزين","End game and show winners")}</button>
     </div>
     <div class="card">
-      <p class="label"><span class="dot"></span> رابط الغرفة (ثابت)</p>
+      <p class="label"><span class="dot"></span> ${tr("رابط الغرفة (ثابت","Room link (permanent")})</p>
       <div class="linkbox">${shareLink(roomCode)}</div>
-      <button class="go" onclick="cpMsg('${roomCode}')">📋 نسخ رسالة جاهزة للديسكورد</button>
-      <button class="go sec" style="margin-top:10px" onclick="cp('${shareLink(roomCode)}')">📋 نسخ الرابط فقط</button>
+      <button class="go" onclick="cpMsg('${roomCode}')">📋 ${tr("نسخ رسالة جاهزة للديسكورد","Copy Discord invite")}</button>
+      <button class="go sec" style="margin-top:10px" onclick="cp('${shareLink(roomCode)}')">📋 ${tr("نسخ الرابط فقط","Copy link only")}</button>
     </div>`:'';
   $('hostView').innerHTML=`
     ${authBar()}
-    <div class="brand"><span class="mark" dir="ltr">ethical</span><h1>من أنا؟</h1></div>
+    <div class="brand"><span class="mark" dir="ltr">ethical</span><h1>${tr("من أنا؟","Who Am I?")}</h1></div>
     ${gameSwitch()}
+    ${languagePicker()}
     ${live}
     <div class="card">
-      <p class="label"><span class="dot"></span> اللاعبون بالترتيب (من ٢ إلى ${W_MAX})</p>
-      <div class="name-input"><input id="nameInput" placeholder="اكتب الاسم واضغط +" maxlength="20" onkeydown="if(event.key==='Enter')addName()"><button class="add-btn" onclick="addName()">+</button></div>
+      <p class="label"><span class="dot"></span> ${tr("اللاعبون بالترتيب (من ٢ إلى","Players in order (2 to")} ${W_MAX})</p>
+      <div class="name-input"><input id="nameInput" placeholder="${tr("اكتب الاسم واضغط","Enter a name and tap")} +" maxlength="20" onkeydown="if(event.key==='Enter')addName()"><button class="add-btn" onclick="addName()">+</button></div>
       <div class="pills">${pills}</div>
-      ${n<2?`<div class="empty">ضيف ${2-n} لاعب على الأقل.</div>`:''}
-      ${n>=W_MAX?`<div class="empty">وصلت الحد الأقصى (${W_MAX}).</div>`:''}
+      ${n<2?`<div class="empty">${tr("ضيف","Add")} ${2-n} ${tr("لاعب على الأقل","more to play")}.</div>`:''}
+      ${n>=W_MAX?`<div class="empty">${tr("وصلت الحد الأقصى","Player limit reached")} (${W_MAX}).</div>`:''}
     </div>
     <div class="card">
-      <p class="label"><span class="dot"></span> التصنيف (من الجولة الجاية)</p>
+      <p class="label"><span class="dot"></span> ${tr("التصنيف (من الجولة الجاية","Category (next round")})</p>
       <div class="chips">${chips}</div>
       <div style="height:12px"></div>
-      <div class="toggle"><span>أول واحد يعرف كلمته → الجولة تنتهي وتبدأ اللي بعدها</span>
+      <div class="toggle"><span>${tr("أول واحد يعرف كلمته","First correct guess")} → ${tr("الجولة تنتهي وتبدأ اللي بعدها","Automatically start the next round")}</span>
         <div class="switch ${H.wAuto?'on':''}" onclick="H.wAuto=!H.wAuto;this.classList.toggle('on')"><i></i></div></div>
     </div>
-    ${!created?`<button class="go" ${n<2?'disabled':''} onclick="createRoom()">🕵️ أنشئ الغرفة وابدأ</button>`:''}
+    ${!created?`<button class="go" ${n<2?'disabled':''} onclick="createRoom()">🕵️ ${tr("أنشئ الغرفة وابدأ","Create room and start")}</button>`:''}
     <div class="card" style="margin-top:18px">
-      <p class="label"><span class="dot"></span> كيف تلعب</p>
+      <p class="label"><span class="dot"></span> ${tr("كيف تلعب","How to play")}</p>
       <ol class="steps">
-        <li>اكتب الأسماء (٢ إلى ${W_MAX}) واختر التصنيف، وأنشئ الغرفة.</li>
-        <li>كل لاعب يفتح الرابط، يختار اسمه ويحط رمزه.</li>
-        <li>كل واحد يشوف كلمات الباقين <b>إلا كلمته</b>.</li>
-        <li>اسألوا بعض في الديسكورد (نعم / لا) حسب ترتيب الأرقام من الأول إلى الأخير.</li>
-        <li>اللي يعرف كلمته، اضغط له ✅ ويحصل نقطة.</li>
+        <li>${tr("اكتب الأسماء (٢ إلى","Enter player names (2 to")} ${W_MAX}) ${tr("واختر التصنيف، وأنشئ الغرفة","choose a category and create the room")}.</li>
+        <li>${tr("كل لاعب يفتح الرابط، يختار اسمه ويحط رمزه","Each player opens the link, chooses their name and sets a PIN")}.</li>
+        <li>${tr("كل واحد يشوف كلمات الباقين","Everyone can see all the words")} <b>${tr("إلا كلمته","except their own")}</b>.</li>
+        <li>${tr("اسألوا بعض في الديسكورد (نعم / لا) حسب ترتيب الأرقام من الأول إلى الأخير","Take turns in numerical order asking yes-or-no questions on Discord")}.</li>
+        <li>${tr("اللي يعرف كلمته، اضغط له","When a player guesses their word, tap")} ✅ ${tr("ويحصل نقطة","to award them a point")}.</li>
       </ol>
     </div>`;
 }
@@ -1186,37 +1276,37 @@ function renderLB(scores,players,editable,fn){
     </div>`).join('')+`</div>`;
 }
 async function openVoting(){
-  if(!roomCode||!hostReady){toast('أنشئ الغرفة أول');return;}
+  if(!roomCode||!hostReady){toast(tr('أنشئ الغرفة أول','Create a room first'));return;}
   const sel=document.getElementById('vtSel');
   if(sel) H.voteSeconds=+sel.value;
   await hostRun(async()=>{
     const sv=await pullFrom(roomCode,H.rev||0);
-    if(_pullErr&&!sv){toast('تعذّر الاتصال — حاول مرة ثانية');return;}
+    if(_pullErr&&!sv){toast(tr('تعذّر الاتصال — حاول مرة ثانية','Connection failed. Try again'));return;}
     mergeServer(sv);const snap=roundSnap();
     H.votes={};H.votingOpen=true;H.voteRound=Date.now();      // fresh id per voting session
     H.voteDeadline=Date.now()+(H.voteSeconds||30)*1000;
     const ok=await hostCommit();
     renderHost();
-    if(ok){toast('التصويت مفتوح 🗳️');clearTimeout(_finT);_finT=setTimeout(hostFinalize,(H.voteSeconds||30)*1000+700);}
-    else{roundRestore(snap);renderHost();toast('تعذّر الحفظ — اضغط مرة ثانية');}
+    if(ok){toast(tr('التصويت مفتوح 🗳️','Voting is open 🗳️'));clearTimeout(_finT);_finT=setTimeout(hostFinalize,(H.voteSeconds||30)*1000+700);}
+    else{roundRestore(snap);renderHost();toast(tr('تعذّر الحفظ — اضغط مرة ثانية','Could not save. Tap again'));}
   });
 }
 async function endGame(){
-  if(!confirm('تأكيد إنهاء اللعبة وعرض النتائج النهائية؟')) return;
+  if(!confirm(tr('تأكيد إنهاء اللعبة وعرض النتائج النهائية؟','End the game and show final results?'))) return;
   await hostRun(async()=>{
     const sv=await pullFrom(roomCode,H.rev||0);
-    if(_pullErr&&!sv){toast('تعذّر الاتصال — حاول مرة ثانية');return;}
+    if(_pullErr&&!sv){toast(tr('تعذّر الاتصال — حاول مرة ثانية','Connection failed. Try again'));return;}
     mergeServer(sv);const wasOpen=H.votingOpen;H.gameOver=true;H.votingOpen=false;
     const ok=await hostCommit();
-    if(ok){clearTimeout(_finT);_hostResultsDismissed=false;renderHost();toast('🏆 انتهت اللعبة!');}
-    else{H.gameOver=false;H.votingOpen=wasOpen;toast('تعذّر الحفظ — اضغط مرة ثانية');}
+    if(ok){clearTimeout(_finT);_hostResultsDismissed=false;renderHost();toast(tr('🏆 انتهت اللعبة!','🏆 Game over!'));}
+    else{H.gameOver=false;H.votingOpen=wasOpen;toast(tr('تعذّر الحفظ — اضغط مرة ثانية','Could not save. Tap again'));}
   });
 }
 async function resetScores(){
-  if(!confirm('تأكيد إعادة تعيين كل النقاط؟')) return;
+  if(!confirm(tr('تأكيد إعادة تعيين كل النقاط؟','Reset all scores?'))) return;
   const sv=await pullFrom(roomCode);
   Object.keys((sv&&sv.scores)||{}).concat(H.players,Object.keys(H.scores||{})).forEach(n=>{dirtyScores[n]=1;});
-  pendingDelta={};H.scores={};pushSoon();renderHost();toast('تم تصفير النقاط');
+  pendingDelta={};H.scores={};pushSoon();renderHost();toast(tr('تم تصفير النقاط','Scores reset'));
 }
 function addScore(name,delta){
   H.scores=H.scores||{};
@@ -1228,20 +1318,20 @@ function addScore(name,delta){
 /* ── End Game Screen ── */
 const EG_COLORS=['var(--gold)','#c0c0c0','#cd7f32','var(--violet-soft)','var(--muted)'];
 const EG_MEDALS=['🥇','🥈','🥉','',''];
-const EG_LABELS=['الأول 🎉','الثاني','الثالث','',''];
+const EG_LABELS=()=>[tr('الأول 🎉','1st 🎉'),tr('الثاني','2nd'),tr('الثالث','3rd'),'',''];
 let _hostResultsDismissed=false,_restartBusy=false;
 const _endRenderKey=new WeakMap();
 function renderEndGame(container,scores,players,isHost){
-  const key=JSON.stringify([isHost,players,scores]);
+  const key=JSON.stringify([english,isHost,players,scores]);
   if(_endRenderKey.get(container)===key&&container.querySelector('.eg-stage'))return;
   _endRenderKey.set(container,key);
   const sorted=[...players].sort((a,b)=>(scores[b]||0)-(scores[a]||0));
   const cards=sorted.map((n,i)=>`
     <div class="eg-card eg-d${i}" style="--ec:${EG_COLORS[i]||'var(--muted)'}">
       <div class="eg-medal">${EG_MEDALS[i]||''}</div>
-      <div class="eg-rank">${EG_LABELS[i]||''}</div>
+      <div class="eg-rank">${EG_LABELS()[i]||''}</div>
       <div class="eg-name">${playerAvatar(n)}${n}</div>
-      <div class="eg-pts">${scores[n]||0} نقطة</div>
+      <div class="eg-pts">${scores[n]||0} ${tr("نقطة","pts")}</div>
       ${i===0?'<div class="eg-particles">'+Array.from({length:14},(_,i)=>`<span style="left:${Math.random()*90+5}%;top:${Math.random()*80+10}%;--dd:${(2+Math.random()*2).toFixed(1)}s;--dl2:${(Math.random()*2).toFixed(1)}s;--tx:${Math.round(Math.random()*80-40)}px;background:${['var(--gold)','#a78bfa','var(--magenta)','#34d399','white'][i%5]}"></span>`).join('')+'</div>':''}
     </div>`).join('');
   const winnerName=sorted[0]||'';
@@ -1249,10 +1339,10 @@ function renderEndGame(container,scores,players,isHost){
     <div class="eg-stage">
       <div class="eg-bg"></div>
       <div class="eg-stars">${Array.from({length:28},(_,i)=>`<span style="left:${Math.random()*96+2}%;top:${Math.random()*96+2}%;--d:${(2+Math.random()*4).toFixed(1)}s;--dl:${(Math.random()*5).toFixed(1)}s"></span>`).join('')}</div>
-      <div class="eg-title">انتهت اللعبة</div>
-      <div class="eg-sub">الفائز: <span style="color:var(--gold);font-weight:900">${winnerName}</span></div>
+      <div class="eg-title">${tr("انتهت اللعبة","Game over")}</div>
+      <div class="eg-sub">${tr("الفائز","Winner")}: <span style="color:var(--gold);font-weight:900">${winnerName}</span></div>
       <div class="eg-grid">${cards}</div>
-      ${isHost?`<div class="eg-actions"><button class="go" onclick="newGameAfterEnd()">🔄 لعبة جديدة</button><button class="go sec" onclick="returnToHost()">↩︎ رجوع للهوست</button></div>`:''}
+      ${isHost?`<div class="eg-actions"><button class="go" onclick="newGameAfterEnd()">🔄 ${tr("لعبة جديدة","New game")}</button><button class="go sec" onclick="returnToHost()">↩︎ ${tr("رجوع للهوست","Back to host")}</button></div>`:''}
       <div class="eg-among"><span>🔴</span><span>🟡</span><span>🟢</span><span>🔵</span><span>🟣</span></div>
     </div>`;
 }
@@ -1263,27 +1353,27 @@ function renderFinishedHost(){
   const points=(H.game==='who'?H.wScores:H.scores)||{};
   $('hostView').innerHTML=`
     ${authBar()}
-    <div class="brand"><span class="mark" dir="ltr">ethical</span><h1>${H.game==='who'?'من أنا؟':'الامبوستر'}</h1></div>
+    <div class="brand"><span class="mark" dir="ltr">ethical</span><h1>${H.game==='who'?tr('من أنا؟','Who Am I?'):tr('الامبوستر','Imposter')}</h1></div>
     <div class="card">
-      <p class="label"><span class="dot"></span> انتهت اللعبة</p>
-      <p class="hint">تقدر تبدأ لعبة جديدة بنفس اللاعبين والرابط. تبدأ النقاط من الصفر بعد تأكيد الحفظ.</p>
-      <button class="go" onclick="newGameAfterEnd()">🔄 لعبة جديدة</button>
-      <button class="go sec" style="margin-top:10px" onclick="_hostResultsDismissed=false;renderHost()">🏆 عرض النتائج</button>
+      <p class="label"><span class="dot"></span> ${tr("انتهت اللعبة","Game over")}</p>
+      <p class="hint">${tr("تقدر تبدأ لعبة جديدة بنفس اللاعبين والرابط. تبدأ النقاط من الصفر بعد تأكيد الحفظ","Start a new game with the same players and link. Scores reset once the new game is saved")}.</p>
+      <button class="go" onclick="newGameAfterEnd()">🔄 ${tr("لعبة جديدة","New game")}</button>
+      <button class="go sec" style="margin-top:10px" onclick="_hostResultsDismissed=false;renderHost()">🏆 ${tr("عرض النتائج","Show results")}</button>
     </div>
-    <div class="card"><p class="label"><span class="dot"></span> اللاعبون والنقاط النهائية</p>${renderLB(points,H.players,false)}</div>
-    <div class="card"><p class="label"><span class="dot"></span> رابط الغرفة (ثابت)</p><div class="linkbox">${shareLink(roomCode)}</div><button class="go sec" onclick="cp('${shareLink(roomCode)}')">📋 نسخ الرابط فقط</button></div>`;
+    <div class="card"><p class="label"><span class="dot"></span> ${tr("اللاعبون والنقاط النهائية","Players and final scores")}</p>${renderLB(points,H.players,false)}</div>
+    <div class="card"><p class="label"><span class="dot"></span> ${tr("رابط الغرفة (ثابت","Room link (permanent")})</p><div class="linkbox">${shareLink(roomCode)}</div><button class="go sec" onclick="cp('${shareLink(roomCode)}')">📋 ${tr("نسخ الرابط فقط","Copy link only")}</button></div>`;
 }
 async function newGameAfterEnd(){
   if(_restartBusy||!roomCode||!hostReady||!H.gameOver)return;
   _restartBusy=true;
   const buttons=[...$('hostView').querySelectorAll('button[onclick="newGameAfterEnd()"]')];
-  buttons.forEach(b=>{b.disabled=true;b.textContent='جارٍ بدء اللعبة…';});
+  buttons.forEach(b=>{b.disabled=true;b.textContent=tr('جارٍ بدء اللعبة…','Starting game…');});
   try{
     await hostRun(async()=>{
       const sv=await pullFrom(roomCode,H.rev||0);
-      if(!sv||_pullErr){toast('تعذّر الاتصال — حاول مرة ثانية');return;}
+      if(!sv||_pullErr){toast(tr('تعذّر الاتصال — حاول مرة ثانية','Connection failed. Try again'));return;}
       mergeServer(sv);
-      if(H.players.length<(H.game==='who'?2:3)){toast('عدد اللاعبين غير كافٍ');return;}
+      if(H.players.length<(H.game==='who'?2:3)){toast(tr('عدد اللاعبين غير كافٍ','Not enough players'));return;}
       const old=clone(H),oldDirty={...dirtyScores},oldDelta={...pendingDelta},oldPins={...delPins};
       if(H.game==='who'){H.wScores={};whoDeal();}
       else{
@@ -1293,12 +1383,12 @@ async function newGameAfterEnd(){
       H.gameOver=false;myRevealed=false;
       if(!(await hostCommit())){
         H=old;dirtyScores=oldDirty;pendingDelta=oldDelta;delPins=oldPins;
-        toast('تعذّر بدء اللعبة — حاول مرة ثانية');return;
+        toast(tr('تعذّر بدء اللعبة — حاول مرة ثانية','Could not start the game. Try again'));return;
       }
-      clearTimeout(_finT);_hostResultsDismissed=false;renderHost();window.scrollTo(0,0);toast('تم بدء لعبة جديدة ✅');
+      clearTimeout(_finT);_hostResultsDismissed=false;renderHost();window.scrollTo(0,0);toast(tr('تم بدء لعبة جديدة ✅','New game started ✅'));
     });
   }finally{
-    _restartBusy=false;buttons.forEach(b=>{b.disabled=false;b.textContent='🔄 لعبة جديدة';});
+    _restartBusy=false;buttons.forEach(b=>{b.disabled=false;b.textContent=tr('🔄 لعبة جديدة','🔄 New game');});
   }
 }
 
@@ -1308,24 +1398,24 @@ function renderWho(){
   const stage=$('roleView');stage.classList.remove('imp');
   const wc=S.wc||{},done=S.wDone||{},me=picked,pl=S.players||[];
   if(!pl.length||!pl.every(n=>wc[n])){
-    stage.innerHTML=`<div class="pick-title">🕵️ من أنا؟</div><div class="pick-sub">الهوست يجهّز الجولة… اضغط تحديث بعد شوي</div>
-      <div class="ctl"><button class="upd" onclick="refresh(false)">🔄 تحديث</button><button onclick="picked=null;verified=false;renderPicker()">↩︎ مب أنا</button></div>`;return;
+    stage.innerHTML=`<div class="pick-title">🕵️ ${tr("من أنا؟","Who Am I?")}</div><div class="pick-sub">${tr("الهوست يجهّز الجولة… اضغط تحديث بعد شوي","The host is setting up the round. Tap Refresh in a moment")}</div>
+      <div class="ctl"><button class="upd" onclick="refresh(false)">🔄 ${tr("تحديث","Refresh")}</button><button onclick="picked=null;verified=false;renderPicker()">↩︎ ${tr("مب أنا","Not me")}</button></div>`;return;
   }
-  if(_wvSeen!==S.wv){if(_wvSeen!==-1)toast('🔄 جولة جديدة!');_wvSeen=S.wv;}
+  if(_wvSeen!==S.wv){if(_wvSeen!==-1)toast(tr('🔄 جولة جديدة!','🔄 New round!'));_wvSeen=S.wv;}
   const cards=pl.map((n,i)=>{
     const c=wc[n],d=done[n],head=turnCardHead(i);
     if(n===me) return d
-      ?`<div class="wcard won">${head}${playerAvatar(n)}<div class="wn">${avatarEscape(n)} (أنت)</div><div class="ww" dir="auto">🎉 ${c.w}</div><div class="wt">${c.c}</div></div>`
-      :`<div class="wcard me">${head}${playerAvatar(n)}<div class="wn">${avatarEscape(n)} (أنت)</div><div class="ww mask">❓</div><div class="wt">كلمتك سرّ — اسأل الجماعة</div></div>`;
-    return `<div class="wcard${d?' won':''}">${head}${playerAvatar(n)}<div class="wn">${avatarEscape(n)}${d?' ✓':''}</div><div class="ww" dir="auto">${c.w}</div><div class="wt">${c.c}</div></div>`;
+      ?`<div class="wcard won">${head}${playerAvatar(n)}<div class="wn">${avatarEscape(n)} (${tr("أنت","You")})</div><div class="ww" dir="auto">🎉 ${displayWord(c.c,c.w)}</div><div class="wt">${categoryLabel(c.c)}</div></div>`
+      :`<div class="wcard me">${head}${playerAvatar(n)}<div class="wn">${avatarEscape(n)} (${tr("أنت","You")})</div><div class="ww mask">❓</div><div class="wt">${tr("كلمتك سرّ — اسأل الجماعة","Your word is hidden. Ask the group!")}</div></div>`;
+    return `<div class="wcard${d?' won':''}">${head}${playerAvatar(n)}<div class="wn">${avatarEscape(n)}${d?' ✓':''}</div><div class="ww" dir="auto">${displayWord(c.c,c.w)}</div><div class="wt">${categoryLabel(c.c)}</div></div>`;
   }).join('');
-  const last=S.wLast&&S.wLast.v===S.wv?`<div class="wlast">🎉 <b>${S.wLast.n}</b> عرف كلمته: <b dir="auto">${S.wLast.w}</b></div>`:'';
-  stage.innerHTML=`<div class="board-title">🕵️ من أنا؟</div>
-    <div class="board-sub">اسأل الباقين (نعم / لا) في الديسكورد حسب ترتيب الأرقام.</div>
+  const last=S.wLast&&S.wLast.v===S.wv?`<div class="wlast">🎉 <b>${S.wLast.n}</b> ${tr("عرف كلمته","guessed their word")}: <b dir="auto">${displayWord(S.wLast.c,S.wLast.w)}</b></div>`:'';
+  stage.innerHTML=`<div class="board-title">🕵️ ${tr("من أنا؟","Who Am I?")}</div>
+    <div class="board-sub">${tr("اسأل الباقين (نعم / لا) في الديسكورد حسب ترتيب الأرقام","Take turns in numerical order asking yes-or-no questions on Discord")}.</div>
     ${last}<div class="wgrid">${cards}</div>
     ${renderLB(S.wScores||{},pl,false)}
-    <div class="ctl"><button class="upd" onclick="refresh(false)">🔄 تحديث</button>
-    <button onclick="picked=null;verified=false;renderPicker()">↩︎ مب أنا</button></div>`;
+    <div class="ctl"><button class="upd" onclick="refresh(false)">🔄 ${tr("تحديث","Refresh")}</button>
+    <button onclick="picked=null;verified=false;renderPicker()">↩︎ ${tr("مب أنا","Not me")}</button></div>`;
 }
 const MASK=`<svg viewBox="0 0 100 100" fill="none"><path d="M50 18c18 0 34 6 38 10 0 22-10 44-38 44S12 50 12 28c4-4 20-10 38-10Z" stroke="#a78bfa" stroke-width="3"/><ellipse cx="34" cy="40" rx="9" ry="7" fill="#a78bfa"/><ellipse cx="66" cy="40" rx="9" ry="7" fill="#a78bfa"/><path d="M40 60c4 4 16 4 20 0" stroke="#a78bfa" stroke-width="3" stroke-linecap="round"/></svg>`;
 let S=null, picked=null, revealed=false, verified=false, pinStage=null, lastV=-1, pollT=null, playerCode=null;
@@ -1334,7 +1424,7 @@ async function playerInit(code){
   playerCode=code;
   $('hostView').style.display='none';
   $('roleView').style.display='flex';
-  $('roleView').innerHTML=`<div class="badlink">جارٍ التحميل…<br><span style="font-size:12px">لو طوّل، اضغط إعادة المحاولة</span><br><br><button class="go" style="max-width:240px" onclick="refresh(true)">🔄 إعادة المحاولة</button></div>`;
+  $('roleView').innerHTML=`<div class="badlink">${tr("جارٍ التحميل","Loading")}…<br><span style="font-size:12px">${tr("لو طوّل، اضغط إعادة المحاولة","Taking too long? Tap Try again")}</span><br><br><button class="go" style="max-width:240px" onclick="refresh(true)">🔄 ${tr("إعادة المحاولة","Try again")}</button></div>`;
   openStream(code,s=>handleState(s,false));
   await refresh(true);
   pollLoop();
@@ -1350,14 +1440,23 @@ function pollLoop(){
 }
 async function refresh(first){
   const s=await pullFrom(playerCode);
-  if(!s){ if(first)$('roleView').innerHTML=`<div class="badlink">${_pullErr?'تعذّر الاتصال بالسيرفر — تأكد من الإنترنت':'بانتظار الهوست… تأكد إنه أنشأ الغرفة.'}<br><br><button class="go" style="max-width:240px" onclick="refresh(true)">🔄 تحديث</button></div>`; return; }
+  if(!s){ if(first)$('roleView').innerHTML=`<div class="badlink">${_pullErr?tr('تعذّر الاتصال بالسيرفر — تأكد من الإنترنت','Could not reach the server. Check your connection'):tr('بانتظار الهوست… تأكد إنه أنشأ الغرفة.','Waiting for the host. Make sure the room has been created.')}<br><br><button class="go" style="max-width:240px" onclick="refresh(true)">🔄 ${tr("تحديث","Refresh")}</button></div>`; return; }
   handleState(s,first);
 }
 function handleState(s,first){
   if(S&&(s.rev||0)<(S.rev||0)) return;                // stale snapshot → ignore
+  const switched=english!==(s.lang==='en');
+  if(switched){
+    applyLanguage(s.lang);
+    if(pinStage){
+      const value=$('p1')?.value;
+      if(pinStage==='set')renderPinSet();else renderPinEnter();
+      if(value)$('p1').value=value;
+    }
+  }
   if(pinStage){ S=s; lastV=s.v; return; } // لا نقاطع كتابة الرمز
   const _ae=document.activeElement;
-  if(_ae&&_ae.id==='impGuessInput'){ S=s; return; } // لا نمسح تخمين الامبوستر وهو يكتب
+  if(!switched&&_ae&&_ae.id==='impGuessInput'){ S=s; return; } // لا نمسح تخمين الامبوستر وهو يكتب
   const newRoundFlag = (s.v!==lastV);
   if(newRoundFlag||(S&&S.voteRound!==s.voteRound)) voteSel=[];
   const prevTotalVotes=S?voteCount(S):0;
@@ -1372,21 +1471,25 @@ function handleState(s,first){
   if(myCast&&picked&&!_healing&&S.game!=='who'&&S.voteRound===myCast.round&&S.votingOpen&&S.scoredRound!==S.voteRound&&!asArr((S.votes||{})[picked]).length){
     _healing=true; castVote(myCast.picks).finally(()=>{_healing=false;});
   }
-  if(!newRoundFlag && revealed && nowTotalVotes>prevTotalVotes && nowTotalVotes>=(S.players||[]).length) toast('✅ الكل صوّت — شوف الامبوستر!');
+  if(!newRoundFlag && revealed && nowTotalVotes>prevTotalVotes && nowTotalVotes>=(S.players||[]).length) toast(tr('✅ الكل صوّت — شوف الامبوستر!','✅ Everyone voted. See who the imposter was!'));
   const votingJustOpened=!prevVotingOpen && S.votingOpen;
   if(revealed && (votingJustOpened||(S.votingOpen&&newRoundFlag))) setTimeout(startVoteCountdown,200);
   if(S.gameOver){ renderEndGame($('roleView'),(S.game==='who'?S.wScores:S.scores)||{},S.players||[],false); return; }
   if(picked && !S.players.includes(picked)){ verified=false; renderRole(true); return; }
-  if(picked && verified){ renderRole(false); if(newRoundFlag && revealed){flashSeal();toast('🔄 الكلمة تحدّثت');} }
+  if(picked && verified){ renderRole(false); if(newRoundFlag && revealed){flashSeal();toast(tr('🔄 الكلمة تحدّثت','🔄 New word dealt'));} }
   else renderPicker();
+  if(switched&&_ae?.id==='impGuessInput'&&$('impGuessInput')){
+    $('impGuessInput').value=_ae.value;
+    $('impGuessInput').focus();
+  }
 }
 function renderPicker(){
   $('roleView').classList.remove('imp');
   $('roleView').innerHTML=`
-    <div class="pick-title">اختر اسمك</div>
-    <div class="pick-sub">اضغط على اسمك، وحط رمزك السري عشان تشوف كلمتك</div>
+    <div class="pick-title">${tr("اختر اسمك","Choose your name")}</div>
+    <div class="pick-sub">${tr("اضغط على اسمك، وحط رمزك السري عشان تشوف كلمتك","Tap your name and enter your PIN to see your word")}</div>
     <div class="names-grid">${S.players.map(n=>`<button class="name-btn" onclick="choose('${esc(n)}')">${playerAvatar(n)}${avatarEscape(n)}${S.pins&&S.pins[n]?' 🔒':''}</button>`).join("")}</div>
-    <div class="ctl"><button class="upd" onclick="refresh(false)">🔄 تحديث</button></div>`;
+    <div class="ctl"><button class="upd" onclick="refresh(false)">🔄 ${tr("تحديث","Refresh")}</button></div>`;
 }
 function choose(n){
   picked=n; revealed=false; verified=false; pinStage=null;
@@ -1397,33 +1500,33 @@ function choose(n){
 function renderPinSet(){
   $('roleView').classList.remove('imp');
   $('roleView').innerHTML=`
-    <div class="pick-title">رمزك السري</div>
-    <div class="pick-sub">يا ${picked}، حط رمز ٤ أرقام تتذكره — يمنع أي أحد يفتح اسمك.</div>
+    <div class="pick-title">${tr("رمزك السري","Your PIN")}</div>
+    <div class="pick-sub">${tr("يا","Hey")} ${picked}${tr("، حط رمز ٤ أرقام تتذكره — يمنع أي أحد يفتح اسمك",", choose a 4-digit PIN you’ll remember so no one else can use your name")}.</div>
     <div style="width:min(320px,90vw)">
-      <input class="pin" id="p1" type="tel" inputmode="numeric" maxlength="4" placeholder="٤ أرقام">
+      <input class="pin" id="p1" type="tel" inputmode="numeric" maxlength="4" placeholder="${tr("٤ أرقام","4 digits")}">
       <div class="pinerr" id="perr"></div>
-      <button class="go" onclick="submitSetPin()">حفظ الرمز</button>
+      <button class="go" onclick="submitSetPin()">${tr("حفظ الرمز","Save PIN")}</button>
     </div>
-    <div class="ctl"><button onclick="picked=null;pinStage=null;renderPicker()">↩︎ رجوع</button></div>`;
+    <div class="ctl"><button onclick="picked=null;pinStage=null;renderPicker()">↩︎ ${tr("رجوع","Back")}</button></div>`;
 }
 function renderPinEnter(){
   $('roleView').classList.remove('imp');
   $('roleView').innerHTML=`
-    <div class="pick-title">رمز ${picked} 🔒</div>
-    <div class="pick-sub">اكتب رمزك السري عشان تشوف دورك.</div>
+    <div class="pick-title">${tr("رمز","PIN for")} ${picked} 🔒</div>
+    <div class="pick-sub">${tr("اكتب رمزك السري عشان تشوف دورك","Enter your PIN to see your role")}.</div>
     <div style="width:min(320px,90vw)">
-      <input class="pin" id="p1" type="tel" inputmode="numeric" maxlength="4" placeholder="٤ أرقام">
+      <input class="pin" id="p1" type="tel" inputmode="numeric" maxlength="4" placeholder="${tr("٤ أرقام","4 digits")}">
       <div class="pinerr" id="perr"></div>
-      <button class="go" onclick="submitEnterPin()">دخول</button>
+      <button class="go" onclick="submitEnterPin()">${tr("دخول","Join")}</button>
     </div>
-    <div class="pick-sub" style="margin-top:14px;font-size:12px">نسيت رمزك؟ خلّ الهوست يضغط 🔓 جنب اسمك.</div>
-    <div class="ctl"><button onclick="picked=null;pinStage=null;renderPicker()">↩︎ رجوع</button></div>`;
+    <div class="pick-sub" style="margin-top:14px;font-size:12px">${tr("نسيت رمزك؟ خلّ الهوست يضغط","Forgot your PIN? Ask the host to tap")} 🔓 ${tr("جنب اسمك","next to your name")}.</div>
+    <div class="ctl"><button onclick="picked=null;pinStage=null;renderPicker()">↩︎ ${tr("رجوع","Back")}</button></div>`;
 }
 async function submitSetPin(){
   const a=toEN($('p1').value), e=$('perr');
-  if(!/^\d{4}$/.test(a)){e.textContent='لازم ٤ أرقام';return;}
+  if(!/^\d{4}$/.test(a)){e.textContent=tr('لازم ٤ أرقام','Enter 4 digits');return;}
   const h=pinHash(a,playerCode);
-  e.textContent='جارٍ الحفظ…';
+  e.textContent=tr('جارٍ الحفظ…','Saving…');
   let conflict=false;
   const r=await safeUpdate(playerCode,st=>{
     st.pins=st.pins||{};
@@ -1431,32 +1534,32 @@ async function submitSetPin(){
     if(st.pins[picked]===h) return false;
     st.pins[picked]=h;
   },st=>st.pins&&st.pins[picked]===h);
-  if(conflict){ S=r||S; pinStage='enter'; renderPinEnter(); $('perr').textContent='الاسم له رمز محطوط مسبقاً — اكتبه'; return; }
+  if(conflict){ S=r||S; pinStage='enter'; renderPinEnter(); $('perr').textContent=tr('الاسم له رمز محطوط مسبقاً — اكتبه','This name already has a PIN. Enter it to continue'); return; }
   if(!r){
     myPins[picked]=h;                                     // keep the intent: it is retried automatically in the background
     picked=null;pinStage=null;verified=false;renderPicker();
-    toast('الشبكة مشغولة — بنكمّل حفظ رمزك تلقائياً، انتظر ثواني');
+    toast(tr('الشبكة مشغولة — بنكمّل حفظ رمزك تلقائياً، انتظر ثواني','Network busy. We’ll retry saving your PIN automatically. Please wait'));
     return;
   }
   S=r; myPins[picked]=h;
   const nm=picked; picked=null; pinStage=null; verified=false; renderPicker();
-  toast('تم حفظ رمز '+nm+' — اختر اسمك وادخل بالرمز');
+  toast(tr('تم حفظ رمز ','PIN saved for ')+nm+tr(' — اختر اسمك وادخل بالرمز',' — Choose your name and enter your PIN'));
 }
 function submitEnterPin(){
   const a=toEN($('p1').value), e=$('perr');
-  if(!/^\d{4}$/.test(a)){e.textContent='لازم ٤ أرقام';return;}
+  if(!/^\d{4}$/.test(a)){e.textContent=tr('لازم ٤ أرقام','Enter 4 digits');return;}
   const h=pinHash(a,playerCode);
   if(S.pins && S.pins[picked]===h){ verified=true; pinStage=null; revealed=false; renderRole(false); }
-  else e.textContent='الرمز غير صحيح';
+  else e.textContent=tr('الرمز غير صحيح','Incorrect PIN');
 }
 function renderRole(removed){
   const stage=$('roleView');
   if(removed){
     stage.classList.remove('imp');
-    stage.innerHTML=`<div class="pick-title">يا ${picked} 👋</div>
-      <div class="pick-sub">الهوست شالك من اللعبة أو غيّر الأسماء.</div>
-      <div class="ctl"><button class="upd" onclick="refresh(false)">🔄 تحديث</button>
-      <button onclick="picked=null;verified=false;renderPicker()">↩︎ اختر اسم</button></div>`;
+    stage.innerHTML=`<div class="pick-title">${tr("يا","Hey")} ${picked} 👋</div>
+      <div class="pick-sub">${tr("الهوست شالك من اللعبة أو غيّر الأسماء","The host removed you or changed the player list")}.</div>
+      <div class="ctl"><button class="upd" onclick="refresh(false)">🔄 ${tr("تحديث","Refresh")}</button>
+      <button onclick="picked=null;verified=false;renderPicker()">↩︎ ${tr("اختر اسم","Choose a name")}</button></div>`;
     return;
   }
   if(S.game==='who') return renderWho();
@@ -1465,13 +1568,13 @@ function renderRole(removed){
   if(!revealed){
     stage.innerHTML=`
       <div class="seal" id="seal" onclick="flip()"><div class="glow"></div>${MASK}
-        <div class="who">${playerAvatar(picked)}أهلاً ${picked}</div>
-        <div class="tap">اضغط لكشف دورك</div>
-        <div class="sub">تأكد ما أحد يطالع شاشتك 👀</div></div>
+        <div class="who">${playerAvatar(picked)}${tr("أهلاً","Welcome")} ${picked}</div>
+        <div class="tap">${tr("اضغط لكشف دورك","Tap to reveal your role")}</div>
+        <div class="sub">${tr("تأكد ما أحد يطالع شاشتك","Make sure nobody can see your screen")} 👀</div></div>
       <div class="role-foot" id="foot"></div>
       ${renderTurnOrder(S.players,picked)}
-      <div class="ctl"><button class="upd" onclick="refresh(false)">🔄 تحديث</button>
-      <button onclick="picked=null;verified=false;renderPicker()">↩︎ مب أنا</button></div>`;
+      <div class="ctl"><button class="upd" onclick="refresh(false)">🔄 ${tr("تحديث","Refresh")}</button>
+      <button onclick="picked=null;verified=false;renderPicker()">↩︎ ${tr("مب أنا","Not me")}</button></div>`;
   }else{ drawReveal(); }
 }
 let _cdInterval=null;
@@ -1483,7 +1586,7 @@ function startVoteCountdown(){
     const total=(S.voteSeconds||30), used=voteElapsedSec();
     const rem=Math.max(0,Math.ceil(total-used));
     const pct=Math.max(0,rem/total)*100;
-    el.textContent=rem+'ث';
+    el.textContent=rem+tr('ث','s');
     el.style.color=rem<=10?'var(--red)':'var(--violet-soft)';
     const arc=document.getElementById('vcdarc');
     if(arc){const d=2*Math.PI*20;arc.style.strokeDashoffset=d*(1-pct/100);}
@@ -1511,7 +1614,7 @@ async function checkVoteTimeout(){
   if(r){
     const was=S&&S.scoredRound===S.voteRound;
     S=r;
-    if(!was&&r.scoredRound===r.voteRound) toast('⏰ انتهى وقت التصويت!');
+    if(!was&&r.scoredRound===r.voteRound) toast(tr('⏰ انتهى وقت التصويت!','⏰ Voting has ended!'));
     drawReveal();
   }
 }
@@ -1519,7 +1622,7 @@ function toggleVote(name){
   const k=(S.imps||[]).length, i=voteSel.indexOf(name);
   if(i>=0) voteSel.splice(i,1);
   else if(voteSel.length<k) voteSel.push(name);
-  else {toast('اخترت '+k+' بالفعل — شل واحد أول');return;}
+  else {toast(tr('اخترت ','You already picked ')+k+tr(' بالفعل — شل واحد أول',' players. Deselect one first'));return;}
   drawReveal();
 }
 function flip(){revealed=true;drawReveal();}
@@ -1531,26 +1634,26 @@ function drawReveal(){
   const blindMe=imp&&S.blindImp;
   const partners=(imp&&!S.blindImp)?S.imps.filter(n=>n!==picked):[];
   const sealHtml = imp && !S.blindImp
-    ? `<div class="glow"></div><div class="big-imp">أنت الامبوستر</div>`
-        +(S.tellCat?`<div class="cat-pill" style="position:relative;z-index:1">التصنيف: ${S.cat}</div>`:'')
-        +(partners.length?`<div class="cat-pill" style="position:relative;z-index:1;background:rgba(244,63,94,.14);border-color:var(--red);color:#ffb3c0">🤝 شريكك: ${partners.join('، ')}</div>`:'')
-        +(S.impHint&&S.impHintWord?`<div class="cat-pill" style="position:relative;z-index:1;background:rgba(250,204,21,.12);border-color:var(--gold);color:var(--gold)">💡 تلميحك: ${S.impHintWord}</div>`:'')
-        +`<div class="tap" style="color:var(--red)">🤫 طنّش وخلّك معاهم</div>`
-    : `<div class="glow"></div><div class="cat-pill">${S.cat}</div><div class="word" dir="auto">${blindMe?(S.impHintWord||S.word):S.word}</div><div class="tap" style="font-size:14px">هذي كلمتك السرية</div>`;
+    ? `<div class="glow"></div><div class="big-imp">${tr("أنت الامبوستر","You’re the imposter")}</div>`
+        +(S.tellCat?`<div class="cat-pill" style="position:relative;z-index:1">${tr("التصنيف","Category")}: ${categoryLabel(S.cat)}</div>`:'')
+        +(partners.length?`<div class="cat-pill" style="position:relative;z-index:1;background:rgba(244,63,94,.14);border-color:var(--red);color:#ffb3c0">🤝 ${tr("شريكك","Fellow imposters")}: ${partners.join(tr('، ',', '))}</div>`:'')
+        +(S.impHint&&S.impHintWord?`<div class="cat-pill" style="position:relative;z-index:1;background:rgba(250,204,21,.12);border-color:var(--gold);color:var(--gold)">💡 ${tr("تلميحك","Your hint")}: ${displayWord(S.cat,S.impHintWord)}</div>`:'')
+        +`<div class="tap" style="color:var(--red)">🤫 ${tr("طنّش وخلّك معاهم","Play it cool and blend in")}</div>`
+    : `<div class="glow"></div><div class="cat-pill">${categoryLabel(S.cat)}</div><div class="word" dir="auto">${displayWord(S.cat,blindMe?(S.impHintWord||S.word):S.word)}</div><div class="tap" style="font-size:14px">${tr("هذي كلمتك السرية","Your secret word")}</div>`;
 
   // impostor word-guess (optional feature)
   const myGuessResult=(S.impGuesses||{})[picked];
   let impGuessHtml='';
   if(imp && S.impCanGuess && !S.blindImp){
-    if(myGuessResult==='correct') impGuessHtml=`<div class="imp-guess-box"><div class="ig-result correct">✅ أصبت الكلمة! +1 نقطة</div></div>`;
-    else if(myGuessResult==='wrong') impGuessHtml=`<div class="imp-guess-box"><div class="ig-result wrong">❌ ما أصبت — فرصتك انتهت</div></div>`;
+    if(myGuessResult==='correct') impGuessHtml=`<div class="imp-guess-box"><div class="ig-result correct">✅ ${tr("أصبت الكلمة! +1 نقطة","Correct! +1 point")}</div></div>`;
+    else if(myGuessResult==='wrong') impGuessHtml=`<div class="imp-guess-box"><div class="ig-result wrong">❌ ${tr("ما أصبت — فرصتك انتهت","Wrong guess. No more attempts")}</div></div>`;
     else impGuessHtml=`<div class="imp-guess-box">
-        <div class="ig-label">💡 تجرّب تخمّن الكلمة؟ (مرة وحدة)</div>
+        <div class="ig-label">💡 ${tr("تجرّب تخمّن الكلمة؟ (مرة وحدة","Want to guess the word? (One try")})</div>
         <div class="ig-row">
-          <input id="impGuessInput" class="ig-input" placeholder="اكتب الكلمة هنا…" maxlength="40" onkeydown="if(event.key==='Enter')submitImpGuess()">
-          <button class="ig-btn" onclick="submitImpGuess()">تأكيد</button>
+          <input id="impGuessInput" class="ig-input" placeholder="${tr("اكتب الكلمة هنا","Enter your guess")}…" maxlength="40" onkeydown="if(event.key==='Enter')submitImpGuess()">
+          <button class="ig-btn" onclick="submitImpGuess()">${tr("تأكيد","Confirm")}</button>
         </div>
-        <div class="ig-warn">⚠️ بمجرد ما تضغط تأكيد ما تقدر ترجع</div>
+        <div class="ig-warn">⚠️ ${tr("بمجرد ما تضغط تأكيد ما تقدر ترجع","You can’t change your guess after confirming")}</div>
       </div>`;
   }
 
@@ -1564,8 +1667,8 @@ function drawReveal(){
   const rows=(reveal)=>Object.entries(votes).filter(([v])=>(S.players||[]).includes(v)).map(([v,t])=>{
     const tg=asArr(t).map(x=>reveal
       ?`<span class="vtarget ${imps.has(x)?'vcorrect':'vwrong'}">${playerAvatar(x)}${x} ${imps.has(x)?'✅':'❌'}</span>`
-      :`<span class="vtarget">${playerAvatar(x)}${x}</span>`).join('<span class="varrow">و</span>');
-    return `<div class="vrow"><span class="vname">${playerAvatar(v)}${v}</span><span class="varrow">صوّت على</span>${tg}</div>`;
+      :`<span class="vtarget">${playerAvatar(x)}${x}</span>`).join(tr('<span class="varrow">و</span>','<span class="varrow">and</span>'));
+    return `<div class="vrow"><span class="vname">${playerAvatar(v)}${v}</span><span class="varrow">${tr("صوّت على","voted for")}</span>${tg}</div>`;
   }).join('');
   const clock=()=>{
     const rem=Math.max(0,Math.ceil((S.voteSeconds||30)-voteElapsedSec()));
@@ -1573,7 +1676,7 @@ function drawReveal(){
     const c=2*Math.PI*20;
     return `<div class="vcd-wrap">
         <svg width="54" height="54" viewBox="0 0 54 54"><circle cx="27" cy="27" r="20" fill="none" stroke="var(--line)" stroke-width="5"/><circle id="vcdarc" cx="27" cy="27" r="20" fill="none" stroke="var(--violet)" stroke-width="5" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c*(1-pct/100)}" transform="rotate(-90 27 27)" style="transition:stroke-dashoffset .5s"/></svg>
-        <div id="vcd" class="vcd-num" style="color:${rem<=10?'var(--red)':'var(--violet-soft)'}">${rem}ث</div>
+        <div id="vcd" class="vcd-num" style="color:${rem<=10?'var(--red)':'var(--violet-soft)'}">${rem}${tr("ث","s")}</div>
       </div>`;
   };
 
@@ -1583,25 +1686,25 @@ function drawReveal(){
     const winners=(S.players||[]).map(p=>[p,asArr(votes[p]).filter(x=>imps.has(x)).length]).filter(([p,n])=>n>0);
     voteHtml=`<div class="vote-panel">
       <div class="vote-result">
-        <div class="vresult-label">🎭 ${k>1?'الامبوستر الحقيقيين':'الامبوستر الحقيقي'}</div>
+        <div class="vresult-label">🎭 ${k>1?tr('الامبوستر الحقيقيين','The imposters'):tr('الامبوستر الحقيقي','The imposter')}</div>
         <div class="rname">${playerPortraitList(S.imps)}</div>
-        ${S.blindImp&&S.impHintWord?`<div style="font-size:13px;margin:6px 0;color:var(--muted)">🃏 ${k>1?'كلمتهم':'كلمته'} كانت: <b style="color:var(--gold)">${S.impHintWord}</b> — الحقيقية: <b style="color:var(--ok)">${S.word}</b></div>`:''}
-        ${myPicks.length?(myPts?`<div class="vwon-badge">🏆 أصبت ${myPts}${k>1?' من '+k:''}! +${myPts} نقطة</div>`:'<div class="vlost-badge">❌ ما أصبت</div>'):'<div class="vlost-badge">⏰ ما صوّتت في الوقت</div>'}
+        ${S.blindImp&&S.impHintWord?`<div style="font-size:13px;margin:6px 0;color:var(--muted)">🃏 ${k>1?tr('كلمتهم','Their word'):tr('كلمته','Their word')} ${tr("كانت","was")}: <b style="color:var(--gold)">${displayWord(S.cat,S.impHintWord)}</b> — ${tr("الحقيقية","Real word")}: <b style="color:var(--ok)">${displayWord(S.cat,S.word)}</b></div>`:''}
+        ${myPicks.length?(myPts?`<div class="vwon-badge">🏆 ${tr("أصبت","Correct guesses:")} ${myPts}${k>1?tr(' من ',' of ')+k:''}! +${myPts} ${tr("نقطة","pts")}</div>`:tr('<div class="vlost-badge">❌ ما أصبت</div>','<div class="vlost-badge">❌ Wrong guess</div>')):tr('<div class="vlost-badge">⏰ ما صوّتت في الوقت</div>','<div class="vlost-badge">⏰ You didn’t vote in time</div>')}
       </div>
-      ${rows(true)?`<div class="vrows-wrap"><div class="vrows-title">🗳️ كيف صوّت الجميع</div>${rows(true)}</div>`:''}
-      ${winners.length?`<div class="vwinners">🎯 أصابوا: ${winners.map(([p,n])=>p+(k>1?` (${n})`:'')).join('، ')}</div>`:''}
+      ${rows(true)?`<div class="vrows-wrap"><div class="vrows-title">🗳️ ${tr("كيف صوّت الجميع","How everyone voted")}</div>${rows(true)}</div>`:''}
+      ${winners.length?`<div class="vwinners">🎯 ${tr("أصابوا","Correct guesses")}: ${winners.map(([p,n])=>p+(k>1?` (${n})`:'')).join(tr('، ',', '))}</div>`:''}
     </div>`;
   } else if(expired){
-    voteHtml=`<div class="vote-panel"><div class="vote-wait" style="font-size:14px">⏳ جاري احتساب النتيجة…</div></div>`;
+    voteHtml=`<div class="vote-panel"><div class="vote-wait" style="font-size:14px">⏳ ${tr("جاري احتساب النتيجة","Calculating results")}…</div></div>`;
     if(Date.now()-_finAt>6000) setTimeout(checkVoteTimeout,0);
   } else if(!S.votingOpen){
-    voteHtml=`<div class="vote-panel"><div class="vote-wait" style="font-size:14px">⏳ انتظر الهوست يفتح التصويت…</div></div>`;
+    voteHtml=`<div class="vote-panel"><div class="vote-wait" style="font-size:14px">⏳ ${tr("انتظر الهوست يفتح التصويت","Waiting for the host to open voting")}…</div></div>`;
   } else if(myPicks.length){
     voteHtml=`<div class="vote-panel">
       ${clock()}
-      <div class="vote-title" style="margin-bottom:6px">صوّتك: <b style="color:var(--violet-soft)">${myPicks.join('، ')}</b></div>
+      <div class="vote-title" style="margin-bottom:6px">${tr("صوّتك","Your vote")}: <b style="color:var(--violet-soft)">${myPicks.join(tr('، ',', '))}</b></div>
       ${rows(false)?`<div class="vrows-wrap">${rows(false)}</div>`:''}
-      <div class="vote-wait">${total} / ${S.players.length} صوتوا</div>
+      <div class="vote-wait">${total} / ${S.players.length} ${tr("صوتوا","voted")}</div>
     </div>`;
     setTimeout(startVoteCountdown,0);
   } else {
@@ -1609,29 +1712,29 @@ function drawReveal(){
     const multi=k>1;
     voteHtml=`<div class="vote-panel">
       ${clock()}
-      <div class="vote-title">${multi?`🗳️ اختر ${k} تظنهم الامبوستر (${voteSel.length}/${k})`:'🗳️ من تعتقد إنه الامبوستر؟'}</div>
-      ${voteElapsedSec()>=(S.voteSeconds||30)?'<div class="vote-wait" style="margin-bottom:6px">⏳ الوقت قارب ينتهي — تقدر تصوّت لين يقفل الهوست</div>':''}
+      <div class="vote-title">${multi?`🗳️ ${tr("اختر","Choose")} ${k} ${tr("تظنهم الامبوستر","suspected imposters")} (${voteSel.length}/${k})`:tr('🗳️ من تعتقد إنه الامبوستر؟','🗳️ Who do you think is the imposter?')}</div>
+      ${voteElapsedSec()>=(S.voteSeconds||30)?tr('<div class="vote-wait" style="margin-bottom:6px">⏳ الوقت قارب ينتهي — تقدر تصوّت لين يقفل الهوست</div>','<div class="vote-wait" style="margin-bottom:6px">⏳ Time’s almost up. You can still vote until the host closes voting</div>'):''}
       <div class="vote-grid">${others.map(n=>multi
         ?`<button class="vote-btn${voteSel.includes(n)?' sel':''}" onclick="toggleVote('${esc(n)}')">${playerAvatar(n)}${n}</button>`
         :`<button class="vote-btn" onclick="castVote('${esc(n)}')">${playerAvatar(n)}${n}</button>`).join('')}</div>
-      ${multi?`<button class="go" style="margin-top:6px;padding:13px;font-size:16px" ${voteSel.length!==k?'disabled':''} onclick="castVote(voteSel.slice())">✅ تأكيد التصويت (${voteSel.length}/${k})</button>`:''}
+      ${multi?`<button class="go" style="margin-top:6px;padding:13px;font-size:16px" ${voteSel.length!==k?'disabled':''} onclick="castVote(voteSel.slice())">✅ ${tr("تأكيد التصويت","Confirm vote")} (${voteSel.length}/${k})</button>`:''}
       ${rows(false)?`<div class="vrows-wrap" style="margin-top:10px">${rows(false)}</div>`:''}
-      <div class="vote-wait">${total} / ${S.players.length} صوتوا</div>
+      <div class="vote-wait">${total} / ${S.players.length} ${tr("صوتوا","voted")}</div>
     </div>`;
     setTimeout(startVoteCountdown,0);
   }
 
   const foot = imp&&!S.blindImp
-    ? (k>1?`أنتم ${k} امبوستر — تعاونوا بدون ما يبان عليكم. ما عندكم الكلمة.`:'ما عندك الكلمة. اسمع تلميحاتهم وجاوب بشكل يخليهم ما يشكّون فيك.')
-    : 'احفظ الكلمة ولا تقولها صريحة. لمّحوا لها بالدور.';
+    ? (k>1?`${tr("أنتم","There are")} ${k} ${tr("امبوستر — تعاونوا بدون ما يبان عليكم. ما عندكم الكلمة","imposters. Work together without giving yourselves away. You don’t know the word")}.`:tr('ما عندك الكلمة. اسمع تلميحاتهم وجاوب بشكل يخليهم ما يشكّون فيك.','You don’t know the word. Listen to the clues and try to blend in.'))
+    : tr('احفظ الكلمة ولا تقولها صريحة. لمّحوا لها بالدور.','Remember the word without saying it out loud. Take turns giving clues.');
   $('roleView').innerHTML=`<div class="seal revealed" id="seal">${playerAvatar(picked,'role-portrait')}${sealHtml}</div>
     <div class="role-foot">${foot}</div>
     ${renderTurnOrder(S.players,picked)}
     ${impGuessHtml}
     ${voteHtml}
     ${renderLB(S.scores||{},S.players||[],false)}
-    <div class="ctl"><button class="upd" onclick="refresh(false)">🔄 تحديث</button>
-    <button onclick="picked=null;verified=false;revealed=false;renderPicker()">↩︎ مب أنا</button></div>`;
+    <div class="ctl"><button class="upd" onclick="refresh(false)">🔄 ${tr("تحديث","Refresh")}</button>
+    <button onclick="picked=null;verified=false;revealed=false;renderPicker()">↩︎ ${tr("مب أنا","Not me")}</button></div>`;
   $('roleView').classList.toggle('imp', imp && !S.blindImp);
   const _ni=document.getElementById('impGuessInput'); if(_ni&&_pgv) _ni.value=_pgv;
 }
@@ -1643,17 +1746,17 @@ async function submitImpGuess(){
   if(!guess){inp.style.borderColor='var(--red)';return;}
   const norm=s=>(''+s).replace(/[\u064B-\u065F]/g,'').trim().toLowerCase();
   let result=null;
-  toast('جارٍ الإرسال…');
+  toast(tr('جارٍ الإرسال…','Sending…'));
   const r=await safeUpdate(playerCode,st=>{
     st.impGuesses=st.impGuesses||{};
     if(st.impGuesses[picked]){result=st.impGuesses[picked];return false;}
-    result=norm(guess)===norm(st.word)?'correct':'wrong';
+    result=matchesGuess(st,guess,norm)?'correct':'wrong';
     st.impGuesses[picked]=result;
     if(result==='correct'){st.scores=st.scores||{};st.scores[picked]=(st.scores[picked]||0)+1;}
   },st=>st.impGuesses&&st.impGuesses[picked]);
-  if(!r){toast('تعذّر الإرسال — جرّب مرة ثانية');return;}
+  if(!r){toast(tr('تعذّر الإرسال — جرّب مرة ثانية','Could not send. Try again'));return;}
   S=r;
-  toast(result==='correct'?'🎉 أصبت الكلمة! +1 نقطة':'❌ ما أصبت — الكلمة كانت: '+r.word);
+  toast(result==='correct'?tr('🎉 أصبت الكلمة! +1 نقطة','🎉 Correct! +1 point'):tr('❌ ما أصبت — الكلمة كانت: ','❌ Wrong guess. The word was: ')+displayWord(r.cat,r.word));
   drawReveal();
 }
 
@@ -1661,11 +1764,11 @@ async function submitImpGuess(){
 async function castVote(arg){
   const picks=asArr(arg);
   const k=(S.imps||[]).length;
-  if(!S.votingOpen||S.scoredRound===S.voteRound){toast('التصويت مغلق');return;}
-  if(picks.length!==k||new Set(picks).size!==k||picks.includes(picked)){toast('اختر '+k+' بالضبط');return;}
+  if(!S.votingOpen||S.scoredRound===S.voteRound){toast(tr('التصويت مغلق','Voting is closed'));return;}
+  if(picks.length!==k||new Set(picks).size!==k||picks.includes(picked)){toast(tr('اختر ','Choose ')+k+tr(' بالضبط',' exactly'));return;}
   let closed=false;
   myCast={round:S.voteRound,picks};          // intent: re-sent automatically if another writer overwrites it
-  toast('جارٍ تسجيل صوتك…');
+  toast(tr('جارٍ تسجيل صوتك…','Submitting vote…'));
   const r=await safeUpdate(playerCode,st=>{
     if(!st.votingOpen||st.scoredRound===st.voteRound){closed=true;return false;}
     st.votes=st.votes||{};
@@ -1673,11 +1776,11 @@ async function castVote(arg){
     st.votes[picked]=picks;
     if(voteCount(st)>=(st.players||[]).length) scoreRound(st);
   },st=>asArr((st.votes||{})[picked]).join('|')===picks.join('|'));
-  if(!r){toast('جاري إعادة المحاولة تلقائياً…');return;}
+  if(!r){toast(tr('جاري إعادة المحاولة تلقائياً…','Retrying automatically…'));return;}
   S=r; voteSel=[];
   if(closed) myCast=null;
-  if(closed){toast('انتهى وقت التصويت');}
-  else toast('تم تسجيل صوتك ✓');
+  if(closed){toast(tr('انتهى وقت التصويت','Voting has ended'));}
+  else toast(tr('تم تسجيل صوتك ✓','Vote recorded ✓'));
   if(revealed) drawReveal(); else renderRole(false);
 }
 function flashSeal(){const s=$('seal');if(s){s.classList.remove('flash');void s.offsetWidth;s.classList.add('flash');}}
@@ -1725,7 +1828,7 @@ let _loginCb=null,_fails=0,_lockUntil=0,_justIn=false;
 function authBar(){
   const u=authUser();if(!u) return '';
   const pop=_justIn?' pop':'';_justIn=false;
-  return `<div class="authbar"><div class="achip${pop}"><img src="${hostAvatar(u)}" alt=""><div><b>${u}</b><small>Host</small></div></div><div class="auth-actions"><button class="alogout av-admin" onclick="openAvatarAdmin()">🖼️ الأفتارات</button><button class="alogout" onclick="doLogout()">خروج ⎋</button></div></div>`;
+  return `<div class="authbar"><div class="achip${pop}"><img src="${hostAvatar(u)}" alt=""><div><b>${u}</b><small>Host</small></div></div><div class="auth-actions"><button class="alogout av-admin" onclick="openAvatarAdmin()">🖼️ ${tr("الأفتارات","Avatars")}</button><button class="alogout" onclick="doLogout()">${tr("خروج","Sign out")} ⎋</button></div></div>`;
 }
 async function doLogout(){const v=avatarSession();clearAvatarSession();authClear();if(v)await Promise.race([avatarRequest('POST',{action:'logout'},v.token,AVATAR_API+'/session'),sleep(1000)]);location.reload();}
 function gate(cb){if(authUser()){cb();return;}renderLogin(cb);}
@@ -1734,14 +1837,14 @@ function renderLogin(cb){
   $('hostView').innerHTML=`<div class="login-wrap"><div class="login-card" id="lgCard">
       <div class="av-ring" id="avRing"><div class="av"><img class="av-kim" src="${KIM_IMG}" alt=""><img class="av-milo" src="${MILO_IMG}" alt=""></div></div>
       <span class="mark" dir="ltr">ethical</span>
-      <h2 class="login-title">لوحة الهوست</h2>
-      <p class="login-sub">سجّل دخولك عشان تتحكم باللعبة</p>
-      <div class="lg-field"><span class="lg-ico">👤</span><input id="lgUser" placeholder="اسم المستخدم" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" onfocus="avPeek(1)" onblur="avPeek(0)" onkeydown="if(event.key==='Enter')$('lgPass').focus()"></div>
-      <div class="lg-field"><span class="lg-ico">🔒</span><input id="lgPass" type="password" placeholder="كلمة المرور" autocomplete="current-password" onfocus="avPeek(1)" onblur="avPeek(0)" onkeydown="if(event.key==='Enter')doLogin()"><button class="lg-eye" type="button" onclick="togglePass()" id="lgEye">👁️</button></div>
-      <div class="lg-row"><span>تذكّرني على هذا الجهاز</span><div class="switch on" id="lgRem" onclick="this.classList.toggle('on')"><i></i></div></div>
+      <h2 class="login-title">${tr("لوحة الهوست","Host dashboard")}</h2>
+      <p class="login-sub">${tr("سجّل دخولك عشان تتحكم باللعبة","Sign in to manage the game")}</p>
+      <div class="lg-field"><span class="lg-ico">👤</span><input id="lgUser" placeholder="${tr("اسم المستخدم","Username")}" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" onfocus="avPeek(1)" onblur="avPeek(0)" onkeydown="if(event.key==='Enter')$('lgPass').focus()"></div>
+      <div class="lg-field"><span class="lg-ico">🔒</span><input id="lgPass" type="password" placeholder="${tr("كلمة المرور","Password")}" autocomplete="current-password" onfocus="avPeek(1)" onblur="avPeek(0)" onkeydown="if(event.key==='Enter')doLogin()"><button class="lg-eye" type="button" onclick="togglePass()" id="lgEye">👁️</button></div>
+      <div class="lg-row"><span>${tr("تذكّرني على هذا الجهاز","Remember me on this device")}</span><div class="switch on" id="lgRem" onclick="this.classList.toggle('on')"><i></i></div></div>
       <div class="lg-err" id="lgErr"></div>
-      <button class="lg-btn" id="lgBtn" onclick="doLogin()">تسجيل الدخول</button>
-      <div class="lg-foot">دخول المضيف فقط · اللاعبين يدخلون من رابط الغرفة</div>
+      <button class="lg-btn" id="lgBtn" onclick="doLogin()">${tr("تسجيل الدخول","Sign in")}</button>
+      <div class="lg-foot">${tr("دخول المضيف فقط · اللاعبين يدخلون من رابط الغرفة","Hosts only · Players join with the room link")}</div>
     </div></div>`;
   setTimeout(()=>{const u=$('lgUser');if(u&&u.focus)u.focus();},350);
 }
@@ -1762,9 +1865,9 @@ function burst(){
 async function doLogin(){
   const err=$('lgErr'),btn=$('lgBtn'),ring=$('avRing');
   const now=Date.now();
-  if(now<_lockUntil){err.textContent='محاولات كثيرة — انتظر '+Math.ceil((_lockUntil-now)/1000)+' ثانية';return;}
+  if(now<_lockUntil){err.textContent=tr('محاولات كثيرة — انتظر ','Too many attempts. Wait ')+Math.ceil((_lockUntil-now)/1000)+tr(' ثانية',' seconds');return;}
   const u=($('lgUser').value||'').trim().toLowerCase(),p=digitsEN($('lgPass').value||'');
-  if(!u||!p){err.textContent='اكتب اسم المستخدم وكلمة المرور';return;}
+  if(!u||!p){err.textContent=tr('اكتب اسم المستخدم وكلمة المرور','Enter your username and password');return;}
   btn.disabled=true;btn.classList.add('load');err.textContent='';
   await sleep(550);                                   // short deliberate pause: feels real and slows guessing
   const tok=sha256hex('ethical|'+u+':'+p);
@@ -1774,7 +1877,7 @@ async function doLogin(){
     authClear();authSet(tok,keep);
     beginAvatarSession(u,p,keep);
     ring.classList.toggle('show-milo',u==='milo');
-    ring.classList.add('ok');btn.textContent='✓ أهلاً '+u;btn.style.background='linear-gradient(120deg,#10b981,#34d399)';
+    ring.classList.add('ok');btn.textContent=tr('✓ أهلاً ','✓ Welcome ')+u;btn.style.background='linear-gradient(120deg,#10b981,#34d399)';
     burst();_justIn=true;
     await sleep(1250);
     $('lgCard').classList.add('out');
@@ -1784,8 +1887,8 @@ async function doLogin(){
   }
   _fails++;ring.classList.remove('bad');void ring.offsetWidth;ring.classList.add('bad');
   setTimeout(()=>ring.classList.remove('bad'),700);
-  if(_fails>=5){_lockUntil=Date.now()+30000;_fails=0;err.textContent='٥ محاولات خاطئة — مقفل ٣٠ ثانية';}
-  else err.textContent='اسم المستخدم أو كلمة المرور غير صحيحة';
+  if(_fails>=5){_lockUntil=Date.now()+30000;_fails=0;err.textContent=tr('٥ محاولات خاطئة — مقفل ٣٠ ثانية','5 failed attempts. Try again in 30 seconds');}
+  else err.textContent=tr('اسم المستخدم أو كلمة المرور غير صحيحة','Incorrect username or password');
   btn.disabled=false;$('lgPass').value='';
 }
 
@@ -1795,9 +1898,10 @@ try{const clean=new URL(location.href);let changed=false;for(const k of [...clea
 // Portrait refresh is independent of game synchronization and never blocks login or room creation.
 refreshAvatars(true);setInterval(()=>{if(!document.hidden&&!avatarBusy)refreshAvatars();},45000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!avatarBusy)refreshAvatars(true);});
+if(new URLSearchParams(location.search).get('lang')==='en'){applyLanguage('en');H.lang='en';}
 const hRoom=location.hash.match(/^#room=(c[a-f0-9]{32}|[a-z0-9]{6}|[a-f0-9]{32})$/i);
 const hHost=location.hash.match(/^#host=(c[a-f0-9]{32}|[a-z0-9]{6}|[a-f0-9]{32})$/i);
-if(!hRoom&&!hHost&&/^#(?:room|host)=/.test(location.hash)){ $('hostView').style.display='none';$('roleView').style.display='flex';$('roleView').innerHTML='<div class="badlink">هذا الرابط غير صالح. اطلب رابطاً جديداً من الهوست.</div>'; }
+if(!hRoom&&!hHost&&/^#(?:room|host)=/.test(location.hash)){ $('hostView').style.display='none';$('roleView').style.display='flex';$('roleView').innerHTML=tr('<div class="badlink">هذا الرابط غير صالح. اطلب رابطاً جديداً من الهوست.</div>','<div class="badlink">Invalid link. Ask the host for a new one.</div>'); }
 else if(hRoom){ playerInit(hRoom[1].toLowerCase()); }                                   // players: no login
 else gate(()=>{ if(hHost) resumeHost(hHost[1].toLowerCase()); else renderHost(); });   // host: login first
 </script>
